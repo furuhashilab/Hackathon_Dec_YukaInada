@@ -1,6 +1,7 @@
 """地理院タイル（RAW）から背景地図用データを作る。
 入力: code/raw/gsi/dem_png/{z}/{x}/{y}.png  … 地理院タイル 標高タイル(PNG形式)
-      code/raw/gsi/bvmap/14/{x}/{y}.pbf    … 地理院タイル ベクトルタイル(実験提供)
+      code/raw/gsi/bvmap/14/{x}/{y}.pbf    … 地理院タイル ベクトルタイル(実験提供)。横瀬周辺の詳しい範囲
+      code/raw/gsi/bvmap/13/{x}/{y}.pbf    … 同 z13。周りの広い範囲（道路などは主なものだけ）
 出力: data/terrain/{z}/{x}/{y}.png  … Terrarium形式の標高タイル（MapLibre raster-dem用）
       data/base_*.geojson           … 等高線・道路・鉄道・川・水域・注記
 使い方: python3 code/build_basemap.py   (要 numpy, pillow, shapely, mapbox-vector-tile)
@@ -15,7 +16,9 @@ from shapely.ops import linemerge, unary_union
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'code', 'raw', 'gsi')
 OUT = os.path.join(ROOT, 'data')
-BBOX = box(139.03, 35.92, 139.24, 36.08)
+BBOX = box(139.03, 35.92, 139.24, 36.08)        # z14 で詳しく描く範囲
+OUTER = box(138.94, 35.84, 139.38, 36.14)       # z13 で描く周りの範囲
+RING = OUTER.difference(BBOX)
 
 
 def gsi_height(a):
@@ -82,11 +85,12 @@ def conv(g, f):
 LABEL_KIND = {110: 'town', 312: 'peak', 332: 'pass', 322: 'river', 321: 'lake',
               422: 'station', 210: 'place', 534: 'park', 673: 'facility'}
 groups, labels = {}, []
-for path in glob.glob(os.path.join(RAW, 'bvmap', '14', '*', '*.pbf')):
+for path in glob.glob(os.path.join(RAW, 'bvmap', '1[34]', '*', '*.pbf')):
+    tz = int(path.split(os.sep)[-3])
     x = int(path.split(os.sep)[-2]); y = int(os.path.basename(path)[:-4])
     d = mvt.decode(open(path, 'rb').read(), default_options={'y_coord_down': True})
     for lname, lay in d.items():
-        f = to_lonlat(14, x, y, lay.get('extent', 4096))
+        f = to_lonlat(tz, x, y, lay.get('extent', 4096))
         for ft in lay['features']:
             p = ft['properties']
             key = None
@@ -106,8 +110,8 @@ for path in glob.glob(os.path.join(RAW, 'bvmap', '14', '*', '*.pbf')):
             elif lname == 'label':
                 kind = LABEL_KIND.get(p.get('annoCtg')); name = p.get('knj')
                 if kind and name:
-                    labels.append((kind, name, shape(conv(ft['geometry'], f))))
-            if key: groups.setdefault(key, []).append(shape(conv(ft['geometry'], f)))
+                    labels.append((kind, name, shape(conv(ft['geometry'], f)), tz))
+            if key: groups.setdefault(key, {}).setdefault(tz, []).append(shape(conv(ft['geometry'], f)))
 
 
 def write(name, feats):
@@ -121,7 +125,11 @@ def lines(layer, tol):
     feats = []
     for (l, k), gs in sorted(groups.items(), key=lambda t: str(t[0])):
         if l != layer: continue
-        m = linemerge(unary_union(gs)).intersection(BBOX).simplify(tol)
+        parts = [unary_union(gs[14]).intersection(BBOX)] if 14 in gs else []
+        if 13 in gs: parts.append(unary_union(gs[13]).intersection(RING))
+        u = unary_union(parts) if parts else None
+        if u is None or u.is_empty: continue
+        m = (linemerge(u) if u.geom_type == 'MultiLineString' else u).simplify(tol)
         if m.is_empty: continue
         props = {'alti': k, 'idx': int(k % 250 == 0)} if layer == 'contour' else {'k': k}
         feats.append({'type': 'Feature', 'properties': props, 'geometry': mapping(m)})
@@ -132,14 +140,18 @@ write('base_contour.geojson', lines('contour', 0.00008))
 write('base_road.geojson', lines('road', 0.00004))
 write('base_rail.geojson', lines('rail', 0.00004))
 write('base_river.geojson', lines('river', 0.00005))
-wa = unary_union(groups.get(('water', 'water'), [])).intersection(BBOX).simplify(0.00004)
-write('base_water.geojson', [] if wa.is_empty else [{'type': 'Feature', 'properties': {}, 'geometry': mapping(wa)}])
+wg = groups.get(('water', 'water'), {})
+wa = unary_union([unary_union(wg.get(14, [])).intersection(BBOX), unary_union(wg.get(13, [])).intersection(RING)]).simplify(0.00004)
+# 大きなマルチポリゴンのままだと縮小表示で塗りが崩れるので、1つずつの地物に分ける（ごく小さい水域は省く）
+write('base_water.geojson', [{'type': 'Feature', 'properties': {}, 'geometry': mapping(p)}
+                             for p in getattr(wa, 'geoms', [wa]) if not p.is_empty and p.area > 2e-8])
 
 # 注記: 同名は1点に。山には標高を付ける（岩・洞は除く）
 seen, feats = set(), []
-for kind, name, g in labels:
+labels.sort(key=lambda t: -t[3])   # z14 の注記を優先
+for kind, name, g, tz in labels:
     pt = g if g.geom_type == 'Point' else g.representative_point()
-    if not BBOX.contains(pt) or (kind, name) in seen: continue
+    if not (BBOX if tz == 14 else RING).contains(pt) or (kind, name) in seen: continue
     if kind == 'peak' and name.endswith(('岩', '洞')): continue
     seen.add((kind, name))
     props = {'kind': kind, 'name': name}

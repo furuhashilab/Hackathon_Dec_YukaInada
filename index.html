@@ -252,7 +252,6 @@ footer{font-size:13px;color:var(--mute);margin:22px 0 0;padding-top:14px;border-
   </svg>
   <div class="ttl">
    <h1>横瀬の星空マップ</h1>
-   <p class="catch">天の川が見える夜は、生きものたちの夜でもある。</p>
   </div>
  </div>
 
@@ -673,10 +672,10 @@ const LABEL_RANK={town:1,peak:2,pass:3,station:4,lake:5,river:6,park:7,facility:
 const LABEL_MINZ={town:9,peak:10.3,pass:11,station:11.4,lake:11,river:11.8,park:12.2,facility:12.2,place:12.8};
 if(window.maplibregl){
  const abs=u=>location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,"")+u;
- const map=new maplibregl.Map({container:"map",attributionControl:false,maxPitch:70,
+ const map=new maplibregl.Map({container:"map",attributionControl:false,maxPitch:70,maxBounds:[[138.94,35.84],[139.38,36.14]],
   bounds:[[139.05,35.94],[139.22,36.07]],fitBoundsOptions:{padding:30},
   style:{version:8,
-   sources:{dem:{type:"raster-dem",tiles:[abs("data/terrain/{z}/{x}/{y}.png")],tileSize:256,encoding:"terrarium",minzoom:9,maxzoom:13,bounds:[139.03,35.92,139.24,36.08]}},
+   sources:{dem:{type:"raster-dem",tiles:[abs("data/terrain/{z}/{x}/{y}.png")],tileSize:256,encoding:"terrarium",minzoom:9,maxzoom:13,bounds:[138.94,35.84,139.38,36.14]}},
    sky:{"sky-color":"#0a0c22","horizon-color":"#30336a","fog-color":"#12142e","sky-horizon-blend":.6,"horizon-fog-blend":.7,"fog-ground-blend":.85,"atmosphere-blend":0},
    layers:[{id:"bg",type:"background",paint:{"background-color":"#0f1130"}}]}});
  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
@@ -731,7 +730,7 @@ if(window.maplibregl){
   L({id:"hill",type:"hillshade",source:"dem",paint:{"hillshade-shadow-color":"rgba(4,5,20,.62)","hillshade-highlight-color":"rgba(230,228,255,.10)","hillshade-accent-color":"rgba(4,5,20,.35)","hillshade-exaggeration":.6,"hillshade-illumination-direction":315}});
   L({id:"mask",type:"fill",source:"mask",paint:{"fill-color":"#090a1e","fill-opacity":.42}});
   L({id:"ct",type:"line",source:"ct",paint:{"line-color":"#d8dcff","line-opacity":["case",["==",["get","idx"],1],.3,.11],"line-width":["interpolate",["linear"],["zoom"],10,["case",["==",["get","idx"],1],.6,.3],14,["case",["==",["get","idx"],1],1.2,.6]]}});
-  L({id:"wa",type:"fill",source:"wa",paint:{"fill-color":"#1d4d77","fill-opacity":.85}});
+  L({id:"wa",type:"fill",source:"wa",minzoom:10,paint:{"fill-color":"#1d4d77","fill-opacity":.85}});
   L({id:"rv",type:"line",source:"rv",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#7cc4e4","line-opacity":.5,"line-width":["interpolate",["linear"],["zoom"],10,.4,14,1.4]}});
   L({id:"rd-glow",type:"line",source:"rd",filter:["!=",["get","k"],"local"],layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#f6c58e","line-opacity":.16,"line-width":["interpolate",["linear"],["zoom"],10,3,14,8],"line-blur":3}});
   L({id:"rd",type:"line",source:"rd",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","k"],"major","#f6d3a0","pref","#d9c2e8","#a9a7c8"],"line-opacity":["match",["get","k"],"major",.75,"pref",.55,.32],"line-width":["interpolate",["linear"],["zoom"],10,["match",["get","k"],"major",1.1,"pref",.8,.35],14,["match",["get","k"],"major",2.6,"pref",1.8,1]]}});

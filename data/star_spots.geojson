@@ -160,21 +160,21 @@
    "type": "Feature",
    "properties": {
     "id": "yokoze_st",
-    "name": "横瀬駅周辺",
-    "env_type": "住宅地",
+    "name": "横瀬駅",
+    "env_type": "駅",
     "municipality": "横瀬町",
-    "note": "街明かりの基準点。星座の形はよく分かる。",
-    "sky_mag": 18.98,
-    "nat": 2,
-    "natname": "農耕地（水田・畑）",
+    "note": "町の玄関口。街明かりの基準点で、星座の形はよく分かる。",
+    "sky_mag": 18.99,
+    "nat": 1,
+    "natname": "市街地等",
     "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
     "data_status": "estimated"
    },
    "geometry": {
     "type": "Point",
     "coordinates": [
-     139.1004,
-     35.9919
+     139.09812,
+     35.98474
     ]
    }
   },
@@ -395,6 +395,28 @@
     "coordinates": [
      139.0614,
      35.9617
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "ashigakubo_st",
+    "name": "芦ヶ久保駅",
+    "env_type": "駅",
+    "municipality": "横瀬町",
+    "note": "山あいの小さな駅。電車を降りてすぐ、星の多さにおどろく。",
+    "sky_mag": 20.06,
+    "nat": 3,
+    "natname": "農耕地（樹園地）",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.13607,
+     35.97639
     ]
    }
   }

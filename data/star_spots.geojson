@@ -1,0 +1,402 @@
+{
+ "type": "FeatureCollection",
+ "name": "star_spots",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "bukosan",
+    "name": "武甲山 山頂付近",
+    "env_type": "森林・山地",
+    "municipality": "横瀬町",
+    "note": "横瀬のシンボル。夜間の登山は危険なので、観望は麓から。",
+    "sky_mag": 20.53,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0944,
+     35.9464
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "maruyama",
+    "name": "丸山（県民の森）",
+    "env_type": "森林・山地",
+    "municipality": "横瀬町",
+    "note": "標高約960m。展望台から東の空が大きく開ける。",
+    "sky_mag": 20.59,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1594,
+     36.0006
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "shomaru",
+    "name": "正丸峠",
+    "env_type": "森林・山地",
+    "municipality": "横瀬町・飯能市境",
+    "note": "峠の駐車スペースから天頂付近が暗い。",
+    "sky_mag": 20.54,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1647,
+     35.9653
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "minoyama",
+    "name": "美の山公園",
+    "env_type": "自然公園",
+    "municipality": "皆野町・秩父市",
+    "note": "秩父盆地の夜景と星を同時に見られる。",
+    "sky_mag": 20.28,
+    "nat": 3,
+    "natname": "農耕地（樹園地）",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1253,
+     36.0414
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "ashigakubo",
+    "name": "芦ヶ久保（道の駅果樹公園あしがくぼ）",
+    "env_type": "農地・集落",
+    "municipality": "横瀬町",
+    "note": "駅と道の駅が近く、アクセスしやすい観望地。",
+    "sky_mag": 20.18,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1414,
+     35.9797
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "muse",
+    "name": "秩父ミューズパーク",
+    "env_type": "自然公園",
+    "municipality": "秩父市・小鹿野町",
+    "note": "西の空が暗い。盆地の光は東側に残る。",
+    "sky_mag": 19.73,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0547,
+     35.9842
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "terasaka",
+    "name": "寺坂棚田",
+    "env_type": "農地",
+    "municipality": "横瀬町",
+    "note": "武甲山を背に、棚田の上に夏の天の川。",
+    "sky_mag": 18.96,
+    "nat": 2,
+    "natname": "農耕地（水田・畑）",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0961,
+     35.9956
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "yokoze_st",
+    "name": "横瀬駅周辺",
+    "env_type": "住宅地",
+    "municipality": "横瀬町",
+    "note": "街明かりの基準点。星座の形はよく分かる。",
+    "sky_mag": 18.98,
+    "nat": 2,
+    "natname": "農耕地（水田・畑）",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1004,
+     35.9919
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "seibu_chichibu",
+    "name": "西武秩父駅周辺",
+    "env_type": "商業地",
+    "municipality": "秩父市",
+    "note": "商業地の比較用。明るい星だけが見える。",
+    "sky_mag": 18.49,
+    "nat": 1,
+    "natname": "市街地等",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0836,
+     35.9906
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "doudaira",
+    "name": "堂平山（星と緑の創造センター）",
+    "env_type": "森林・山地",
+    "municipality": "ときがわ町",
+    "note": "かつて国立天文台の観測所があった、星の名所。",
+    "sky_mag": 20.58,
+    "nat": 4,
+    "natname": "二次草原（低）",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.195,
+     36.0186
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "sadamine",
+    "name": "定峰峠",
+    "env_type": "森林・山地",
+    "municipality": "秩父市・東秩父村",
+    "note": "峠の駐車場から北と東の空が開ける。",
+    "sky_mag": 20.56,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1828,
+     36.0128
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "shiraishi",
+    "name": "白石峠",
+    "env_type": "森林・山地",
+    "municipality": "東秩父村・ときがわ町",
+    "note": "堂平山へ続く尾根の峠。南の空が暗い。",
+    "sky_mag": 20.58,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1872,
+     36.0244
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "karibazaka",
+    "name": "刈場坂峠",
+    "env_type": "森林・山地",
+    "municipality": "秩父市・越生町",
+    "note": "東に関東平野の夜景、頭上に星空。",
+    "sky_mag": 20.27,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.2147,
+     35.9969
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "bokujo",
+    "name": "秩父高原牧場",
+    "env_type": "農地",
+    "municipality": "東秩父村・皆野町",
+    "note": "牧場の丘で、空がとても大きい。",
+    "sky_mag": 20.32,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1742,
+     36.0617
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "takekawa",
+    "name": "武川岳",
+    "env_type": "森林・山地",
+    "municipality": "横瀬町・飯能市",
+    "note": "横瀬の南の山。夜の山道は危険なので昼に下見を。",
+    "sky_mag": 20.59,
+    "nat": 7,
+    "natname": "二次林",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.1325,
+     35.9608
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "futago",
+    "name": "二子山",
+    "env_type": "森林・山地",
+    "municipality": "横瀬町",
+    "note": "芦ヶ久保の南にそびえる、ふたつの頂の山。",
+    "sky_mag": 20.39,
+    "nat": 7,
+    "natname": "二次林",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.146,
+     35.972
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "hitsujiyama",
+    "name": "羊山公園",
+    "env_type": "自然公園",
+    "municipality": "秩父市",
+    "note": "芝桜の丘。秩父の街明かりと星を一緒に。",
+    "sky_mag": 19.04,
+    "nat": 6,
+    "natname": "植林地",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0939,
+     35.9861
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "urayama",
+    "name": "浦山ダム",
+    "env_type": "自然公園",
+    "municipality": "秩父市",
+    "note": "ダム湖のほとり。山に囲まれ南の空が暗い。",
+    "sky_mag": 19.73,
+    "nat": 1,
+    "natname": "市街地等",
+    "method": "環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定",
+    "data_status": "estimated"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.0614,
+     35.9617
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>横瀬の星空マップ</title>
+<meta name="claude:search" content="環境省 環境ジオポータルの現存植生図から、埼玉県横瀬町の横瀬川流域で星がきれいに見える暗い空を100mのマス目で推定したウェブ地図。日付と時刻を選ぶと月の満ち欠けと見える星座をイラストの星図で示し、月ごとの星見カレンダーで天の川をねらえる夜がわかる。夜の色合いと手描き風イラストの、星空・植生・夜の生きもののマップ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Shippori+Mincho:wght@500&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+ --night:#191c36;--deep:#11132a;--surface:#21264a;--surface2:#2b3158;--line:#3a4170;
+ --ink:#efeaf6;--mute:#b6b1cd;--moon:#f4e7a8;--rose:#e3aab8;--mint:#9fd8cb;--warm:#f6c58e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.75 "Zen Maru Gothic",system-ui,sans-serif;display:grid;grid-template-columns:500px minmax(0,1fr);overflow:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+aside{background:var(--night);overflow-y:auto;position:relative;z-index:2;box-shadow:10px 0 40px rgba(0,0,0,.4)}
+#map{height:100vh;position:relative}
+.hero{position:relative;height:300px;overflow:hidden}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.ttl{position:absolute;left:26px;right:26px;bottom:22px}
+h1{font:600 38px/1.1 "Klee One",serif;margin:0;letter-spacing:.05em;text-shadow:0 2px 18px rgba(10,10,30,.7)}
+.catch{font:500 15px/1.7 "Shippori Mincho",serif;color:#ddd6ee;margin:8px 0 0;letter-spacing:.08em}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 16px;background:rgba(25,28,54,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2a2f55}
+.tabs button{flex:1;font:inherit;font-size:13px;color:var(--mute);background:none;border:0;border-radius:999px;min-height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--surface2);color:var(--ink);font-weight:700}
+.tabs svg{width:18px;height:18px}
+.wrap{padding:8px 20px 28px}
+section[hidden]{display:none}
+h2{font:600 20px/1.35 "Klee One",serif;margin:28px 4px 12px;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+h2 svg{width:26px;height:26px;flex:none}
+p{margin:0 0 8px;color:var(--mute)}
+.poem{font:500 15px/2 "Shippori Mincho",serif;color:#d7d0ea;letter-spacing:.06em;margin:18px 6px 4px}
+.card{background:var(--surface);border-radius:26px;padding:16px 18px;position:relative}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 150px}
+input[type=date]{font:inherit;font-size:16px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:48px;width:100%}
+input[type=range]{width:100%;accent-color:var(--moon);min-height:32px;font-size:16px}
+.tbtn{font:inherit;font-size:14px;background:var(--surface2);color:var(--ink);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tbtn:hover{background:#383f6b}
+.tbtn.acc{background:var(--moon);color:#2a2540;font-weight:700}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.timeval{font:600 28px/1 "Klee One",serif;color:var(--moon);font-variant-numeric:tabular-nums}
+.moon{display:grid;grid-template-columns:100px minmax(0,1fr);gap:16px;align-items:center}
+.moon b{font-weight:700;color:var(--ink)}
+.moon .big{font:600 24px/1.2 "Klee One",serif;color:var(--moon)}
+.tl{position:relative;height:28px;border-radius:10px;overflow:hidden;background:#0d0f1f;margin-top:12px}
+.tl i{position:absolute;top:0;bottom:0}
+.tl .now{width:2px;background:var(--ink)}
+.tlx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:2px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.advice{margin-top:12px;padding:12px 14px;border-radius:18px;background:#2e2a4c;color:var(--ink);font-size:15px}
+#chart{display:block;width:100%;max-width:420px;margin:0 auto}
+.spotname{font-weight:700;color:var(--moon)}
+.objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.obj{background:var(--surface2);border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center}
+.obj.off{opacity:.4}
+.obj svg{width:46px;height:46px}
+.obj b{display:block;font-size:14px;line-height:1.35}
+.obj small{display:block;font-size:12px;color:var(--mute);line-height:1.45}
+.spots{display:grid;gap:10px}
+.spot{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border-radius:22px;padding:10px 14px 10px 10px;min-height:76px}
+.spot:hover{background:#262c55}
+.spot[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--moon)}
+.spot:focus-visible{outline:3px solid var(--mint)}
+.spot svg{width:84px;height:56px;border-radius:14px}
+.spot b{display:block;font-size:15px;line-height:1.35}
+.spot small{display:block;font-size:12px;color:var(--mute);line-height:1.45}
+.spot .v{font:600 22px/1 "Klee One",serif;font-variant-numeric:tabular-nums;text-align:right}
+.spot .v small{text-align:right}
+.legend{display:grid;gap:3px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend div{display:flex;gap:8px;align-items:center}
+.legend b{width:22px;height:12px;border-radius:4px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:40px;font-size:14px;cursor:pointer;user-select:none}
+.chip input{width:18px;height:18px;accent-color:var(--mint);margin:0}
+.chip:has(input:checked){background:#2f3a58;border-color:#4d6680}
+.yearbox{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.year{font:600 46px/1 "Klee One",serif;color:var(--moon);font-variant-numeric:tabular-nums}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat div{background:var(--surface2);border-radius:18px;padding:12px 14px}
+.stat b{display:block;font:600 28px/1.15 "Klee One",serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:var(--mute);line-height:1.45;display:block}
+.find{font:600 22px/1.45 "Klee One",serif;margin:4px 2px 12px;color:var(--ink)}
+.find em{font-style:normal;color:var(--moon)}
+#trend{display:block;width:100%;height:190px}
+.stack{display:grid;gap:12px;margin-top:6px}
+.stack .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.stack .bar{display:flex;height:26px;border-radius:9px;overflow:hidden}
+.stack .bar i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px;color:var(--mute)}
+td,th{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:left;font-weight:400}
+th{color:var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.cal .dow{font-size:12px;color:var(--mute);text-align:center}
+.cal .dow.su{color:var(--rose)}
+.day{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;background:var(--surface2);min-height:74px;padding:5px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.day:hover{background:#373e6c}
+.day:focus-visible{outline:3px solid var(--mint)}
+.day.sel{box-shadow:inset 0 0 0 1.5px var(--moon)}
+.day.blank{visibility:hidden}
+.day .dn{font-size:12px;color:var(--mute);line-height:1}
+.day svg{width:24px;height:24px}
+.day .hb{width:70%;height:4px;border-radius:2px;background:#15182e;overflow:hidden}
+.day .hb i{display:block;height:100%;background:#9aa4f2}
+.day.mw{background:#2b3570}
+.day.mw::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--moon);box-shadow:0 0 6px var(--moon)}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mname{font:600 26px/1 "Klee One",serif;color:var(--moon)}
+.best{display:grid;gap:8px;margin-top:12px}
+.best button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface2);border-radius:18px;padding:8px 14px;min-height:56px}
+.best button:hover{background:#373e6c}
+.best button:focus-visible{outline:3px solid var(--mint)}
+.best svg{width:40px;height:40px}
+.best b{display:block;font-size:15px}
+.best small{display:block;font-size:12px;color:var(--mute)}
+.best .h{font:600 20px/1 "Klee One",serif;color:var(--moon)}
+.seg{display:flex;background:var(--surface2);border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;font:inherit;font-size:14px;color:var(--mute);background:none;border:0;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--moon);color:#2a2540;font-weight:700}
+.nbars{display:grid;gap:6px;margin-top:8px}
+.nb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.nb .t{height:14px;border-radius:7px;background:#15182e;overflow:hidden}
+.nb .t i{display:block;height:100%;border-radius:7px}
+.nb b{color:var(--ink);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+#map::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 55% 45%,rgba(0,0,0,0) 55%,rgba(8,9,24,.55) 100%)}
+.creatures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.creatures figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
+.creatures svg{width:100%;height:64px;display:block}
+.src{font-size:13px;color:var(--mute);margin:0;padding-left:1.2em}
+.src li{margin-bottom:8px}
+.src a,footer a,.card a{color:var(--mint)}
+.src b{color:var(--ink);font-weight:700}
+.note{font-size:13px;color:#f1d3a6;margin-top:10px}
+footer{font-size:13px;color:var(--mute);margin:22px 0 0;padding-top:14px;border-top:1px dashed var(--line)}
+.maplibregl-ctrl-group{background:var(--surface)!important;border-radius:14px!important}
+.maplibregl-ctrl-group button span{filter:invert(1)}
+.maplibregl-ctrl-attrib{background:rgba(17,19,42,.75)!important;color:var(--mute)}
+.maplibregl-ctrl-attrib a{color:var(--mute)!important}
+.maplibregl-ctrl-scale{background:rgba(17,19,42,.6);color:var(--mute);border-color:var(--mute)}
+.maptag{font-size:13px;color:var(--ink);margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.maptag b{color:var(--moon);font-weight:700}
+.maplegend{position:absolute;left:14px;bottom:34px;z-index:2;max-width:min(300px,calc(100% - 28px));background:rgba(33,38,74,.86);backdrop-filter:blur(6px);border-radius:16px;padding:10px 12px;font-size:12px;color:var(--mute);pointer-events:none}
+.maplegend .ramp{display:flex;height:10px;border-radius:5px;overflow:hidden;width:180px;margin:4px 0 2px}
+.maplegend .ramp i{flex:1}
+.maplegend .rl{display:flex;justify-content:space-between;width:180px}
+@media(max-width:900px){
+ body{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto;height:auto}
+ .tabs{padding:8px 10px;gap:2px}
+ .tabs button{font-size:12px;white-space:nowrap;gap:4px;padding:0 4px}
+ .tabs svg{display:none}
+ #map{height:56vh;grid-row:1}
+ aside{grid-row:2;overflow:visible;box-shadow:none}
+ .hero{height:240px}
+ h1{font-size:30px}
+ .maplegend{bottom:28px;padding:8px 10px}
+ .maptag{font-size:12px}
+}
+.tw{animation:tw 4.5s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2}}
+.ff{animation:ff 9s ease-in-out infinite}
+@keyframes ff{0%,100%{transform:translate(0,0);opacity:.2}30%{opacity:1}50%{transform:translate(14px,-10px);opacity:.5}75%{opacity:.95}}
+.shoot{animation:shoot 9s linear infinite;opacity:0}
+@keyframes shoot{0%,82%{opacity:0;transform:translate(0,0)}84%{opacity:1}92%{opacity:0;transform:translate(-120px,60px)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.shoot{display:none}}
+.mk{width:18px;height:18px;cursor:pointer}
+.mk>svg{display:block;transition:transform .2s;filter:drop-shadow(0 0 4px rgba(244,231,168,.6))}
+.mk .lab{position:absolute;top:50%;left:calc(100% + 2px);transform:translateY(-50%);display:flex;align-items:center;gap:5px;padding:1px 9px 1px 6px;border-radius:999px;background:rgba(13,15,40,.8);border:1px solid rgba(244,231,168,.25);white-space:nowrap;font-size:12px;line-height:1.6;color:#f3f0ff;transition:opacity .25s}
+.mk .lab b{font-weight:700}
+.mk .lab i{width:7px;height:7px;border-radius:50%;flex:none;background:#6f80e6}
+.mk[data-pos=l] .lab{left:auto;right:calc(100% + 2px)}
+.mk[data-pos=t] .lab{top:auto;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%)}
+.mk[data-pos=b] .lab{top:calc(100% + 3px);left:50%;transform:translateX(-50%)}
+.mk .lab.hide{opacity:0;pointer-events:none}
+.mk.sel .lab{border-color:var(--moon);color:var(--moon);background:rgba(40,36,70,.92)}
+.mk.sel>svg{transform:scale(1.4)}
+.maplibregl-marker:has(.mk.sel){z-index:3}
+.gl{display:flex;align-items:center;gap:3px;white-space:nowrap;pointer-events:none;font-size:11px;line-height:1.2;color:#e6e3f6;text-shadow:0 0 3px #0b0c22,0 0 6px #0b0c22,0 0 10px #0b0c22;transition:opacity .3s}
+.gl.hide{opacity:0;visibility:hidden}
+.gl svg{width:9px;height:8px;fill:currentColor;flex:none}
+.gl small{font-size:10px;color:#a9a4c8;font-variant-numeric:tabular-nums}
+.gl-town{font:500 14px/1.2 "Shippori Mincho",serif;letter-spacing:.4em;color:rgba(240,236,255,.85)}
+.gl-peak{color:#f1edff}.gl-peak svg{color:#cfc8ea}
+.gl-pass{color:#bfe6dc}
+.gl-station{color:#eef0ff}.gl-station svg{width:8px;height:8px;color:#fff}
+.gl-river,.gl-lake{font:500 11px/1.2 "Shippori Mincho",serif;letter-spacing:.25em;color:#93cfe9}
+.gl-place{font-size:10px;color:rgba(205,200,230,.72)}
+.gl-park,.gl-facility{font-size:10.5px;color:#e8c6d2}
+.pp .maplibregl-popup-content{background:rgba(20,22,52,.95);color:var(--ink);border-radius:14px;padding:9px 13px;font:13px/1.55 "Zen Maru Gothic",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);border:1px solid #3a4170}
+.pp .maplibregl-popup-content small{display:block;color:var(--mute);font-size:11px}
+.pp .maplibregl-popup-content b{font:600 18px/1.2 "Klee One",serif}
+.pp .maplibregl-popup-tip{display:none}
+.maplibregl-ctrl-group button.tilt{font:700 12px/1 "Zen Maru Gothic",sans-serif;color:#efeaf6}
+.maplibregl-ctrl-group button.tilt[aria-pressed=true]{background:var(--moon);color:#2a2540}
+.maplegend .sym{display:grid;grid-template-columns:repeat(2,auto);gap:2px 14px;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.maplegend .sym i{display:inline-block;width:18px;height:0;margin-right:6px;vertical-align:middle;border-top:2px solid}
+.maplegend .sym .ws{border-top:2px dashed #f7f0d0}
+.maplegend .sym .rd{border-color:#f6d3a0}
+.maplegend .sym .rv{border-color:#7cc4e4}
+.maplegend .sym .ct{border-top:1px solid rgba(216,220,255,.5)}
+.banner{display:block;width:100%;height:auto;border-radius:22px;margin:16px 0 4px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.banner.foot{margin-top:28px}
+.orn{display:block;width:180px;height:18px;margin:26px auto 0;opacity:.7}
+.goodnight{font:500 14px/1.8 "Shippori Mincho",serif;color:#d7d0ea;text-align:center;letter-spacing:.12em;margin:10px 0 0}
+.card{border:1px solid rgba(255,255,255,.04);box-shadow:0 8px 28px rgba(5,6,20,.25)}
+@media(max-width:900px){.maplegend .sym{display:none}}
+</style>
+</head>
+<body>
+<aside>
+ <div class="hero" aria-hidden="true">
+  <svg viewBox="0 0 500 300" preserveAspectRatio="xMidYMid slice">
+   <defs>
+    <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1230"/><stop offset=".55" stop-color="#262a55"/><stop offset=".85" stop-color="#4b4277"/><stop offset="1" stop-color="#6b5a86"/></linearGradient>
+    <radialGradient id="mg"><stop offset="0" stop-color="#f4e7a8" stop-opacity=".5"/><stop offset="1" stop-color="#f4e7a8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a9d6" stop-opacity="0"/><stop offset="1" stop-color="#b9a9d6" stop-opacity=".22"/></linearGradient>
+    <radialGradient id="fg"><stop offset="0" stop-color="#e9ffb0"/><stop offset=".35" stop-color="#cdf58a" stop-opacity=".6"/><stop offset="1" stop-color="#cdf58a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd6ff" stop-opacity=".16"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient>
+   </defs>
+   <rect width="500" height="300" fill="url(#sk)"/>
+   <path d="M-20 40 C120 70 260 130 520 250" stroke="url(#mw)" stroke-width="70" fill="none"/>
+   <g fill="#fff" id="herostars"></g>
+   <g stroke="#cfe9e2" stroke-opacity=".35" stroke-width=".8" fill="none"><path d="M60 52 L84 40 L104 48 L126 36 L146 46"/><path d="M104 48 L112 70 L96 86"/></g>
+   <g fill="#fff"><circle cx="60" cy="52" r="1.4"/><circle cx="84" cy="40" r="1.6"/><circle cx="104" cy="48" r="1.3"/><circle cx="126" cy="36" r="1.5"/><circle cx="146" cy="46" r="1.2"/><circle cx="112" cy="70" r="1.1"/><circle cx="96" cy="86" r="1.3"/></g>
+   <g class="shoot"><line x1="430" y1="40" x2="470" y2="20" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/></g>
+   <circle cx="400" cy="70" r="58" fill="url(#mg)"/>
+   <g id="heromoon" transform="translate(400 70)"></g>
+   <path d="M0 214 C50 204 90 190 140 198 C170 176 196 150 222 126 L236 131 L246 124 L258 130 L268 123 C300 150 322 178 360 190 C410 182 450 190 500 178 L500 300 L0 300Z" fill="#2c2b4f"/>
+   <path d="M222 126 L236 131 L246 124 L258 130 L268 123" fill="none" stroke="#6a6292" stroke-width="1.4" stroke-linecap="round"/>
+   <rect y="170" width="500" height="80" fill="url(#mist)"/>
+   <path d="M0 242 C70 228 140 236 200 224 C270 212 340 232 410 220 C450 214 480 218 500 214 L500 300 L0 300Z" fill="#22213f"/>
+   <g fill="#1b1a33">
+    <path d="M40 250 l16-32 16 32z"/><path d="M62 252 l12-24 12 24z"/><path d="M18 254 l10-20 10 20z"/>
+    <path d="M440 236 l14-28 14 28z"/><path d="M460 240 l10-20 10 20z"/>
+    <rect x="384" y="196" width="24" height="16" rx="2"/><path d="M380 198 l16-11 16 11z"/>
+   </g>
+   <rect x="389" y="201" width="5" height="5" rx="1" fill="#f6c58e"/><rect x="398" y="201" width="5" height="5" rx="1" fill="#f6c58e" opacity=".55"/>
+   <path d="M0 300 L0 262 C90 246 170 258 250 250 C330 242 420 256 500 248 L500 300Z" fill="#15162d"/>
+   <g fill="#15162d"><circle cx="300" cy="244" r="5"/><path d="M294 262 q6-14 12 0z"/></g>
+   <g id="flies"></g>
+  </svg>
+  <div class="ttl">
+   <h1>横瀬の星空マップ</h1>
+   <p class="catch">天の川が見える夜は、生きものたちの夜でもある。</p>
+  </div>
+ </div>
+
+ <nav class="tabs" role="tablist" aria-label="ページの切り替え">
+  <button role="tab" id="tab-tonight" aria-selected="true" aria-controls="p-tonight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>今夜の空</button>
+  <button role="tab" id="tab-sky" aria-selected="false" aria-controls="p-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>暗い空</button>
+  <button role="tab" id="tab-cal" aria-selected="false" aria-controls="p-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="15.5" cy="15" r="2" fill="currentColor"/></svg>カレンダー</button>
+  <button role="tab" id="tab-data" aria-selected="false" aria-controls="p-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h10l4 4v12H5z"/><path d="M8 12h8M8 16h6"/></svg>データ</button>
+ </nav>
+
+ <div class="wrap">
+ <!-- ======== 今夜の空 ======== -->
+ <section id="p-tonight" role="tabpanel" aria-labelledby="tab-tonight">
+  <svg class="banner" viewBox="0 0 460 130" role="img" aria-label="丘の上で望遠鏡をのぞく人と三日月のイラスト"><defs><linearGradient id="bn1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11143a"/><stop offset="1" stop-color="#3a3466"/></linearGradient><radialGradient id="bn1m"><stop offset="0" stop-color="#f4e7a8" stop-opacity=".45"/><stop offset="1" stop-color="#f4e7a8" stop-opacity="0"/></radialGradient><linearGradient id="bn1w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd6ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient></defs><rect width="460" height="130" fill="url(#bn1g)"/><g fill="#fff"><circle cx="62" cy="81" r="1.5" opacity="0.86" class="tw" style="animation-delay:0.5s"/><circle cx="217" cy="36" r="0.6" opacity="0.90" class="tw" style="animation-delay:0.1s"/><circle cx="199" cy="72" r="0.5" opacity="0.56"/><circle cx="369" cy="56" r="0.5" opacity="0.42"/><circle cx="12" cy="51" r="0.8" opacity="0.98"/><circle cx="334" cy="50" r="1.5" opacity="0.70"/><circle cx="107" cy="22" r="0.6" opacity="0.97"/><circle cx="426" cy="40" r="1" opacity="0.46"/><circle cx="290" cy="69" r="0.7" opacity="0.83" class="tw" style="animation-delay:1.3s"/><circle cx="327" cy="89" r="0.8" opacity="0.95"/><circle cx="87" cy="27" r="0.8" opacity="0.70"/><circle cx="271" cy="3" r="0.6" opacity="0.64"/><circle cx="306" cy="35" r="1.2" opacity="0.84"/><circle cx="40" cy="63" r="0.5" opacity="0.71"/><circle cx="181" cy="47" r="0.5" opacity="0.59"/><circle cx="390" cy="58" r="1" opacity="0.50"/><circle cx="231" cy="93" r="1.5" opacity="0.73" class="tw" style="animation-delay:3.7s"/><circle cx="186" cy="33" r="1.5" opacity="0.68"/><circle cx="124" cy="52" r="1.2" opacity="0.89" class="tw" style="animation-delay:3.1s"/><circle cx="408" cy="70" r="1.5" opacity="0.52" class="tw" style="animation-delay:3.1s"/><circle cx="437" cy="46" r="0.7" opacity="0.52"/><circle cx="232" cy="46" r="0.7" opacity="0.40"/><circle cx="248" cy="75" r="0.7" opacity="0.42"/><circle cx="106" cy="17" r="1" opacity="0.73" class="tw" style="animation-delay:0.4s"/><circle cx="392" cy="88" r="0.5" opacity="0.80"/><circle cx="38" cy="2" r="0.5" opacity="0.57"/><circle cx="124" cy="76" r="0.6" opacity="0.44"/><circle cx="73" cy="50" r="0.6" opacity="0.79"/><circle cx="135" cy="67" r="0.8" opacity="0.41"/><circle cx="178" cy="40" r="0.6" opacity="0.55"/><circle cx="336" cy="93" r="1" opacity="0.99"/><circle cx="104" cy="38" r="0.5" opacity="0.50"/><circle cx="324" cy="64" r="1" opacity="0.99"/><circle cx="290" cy="66" r="0.8" opacity="0.64" class="tw" style="animation-delay:2.6s"/><circle cx="265" cy="31" r="1.2" opacity="0.84"/><circle cx="58" cy="20" r="0.5" opacity="0.92"/><circle cx="143" cy="89" r="1.2" opacity="0.48" class="tw" style="animation-delay:2.3s"/><circle cx="258" cy="81" r="1" opacity="0.98"/><circle cx="262" cy="16" r="1.5" opacity="0.87"/><circle cx="287" cy="4" r="0.6" opacity="0.52"/><circle cx="310" cy="41" r="0.6" opacity="0.96"/><circle cx="179" cy="48" r="0.5" opacity="0.92"/><circle cx="414" cy="2" r="0.6" opacity="0.89"/><circle cx="259" cy="13" r="0.8" opacity="0.90" class="tw" style="animation-delay:2.7s"/><circle cx="429" cy="33" r="1.5" opacity="0.69"/><circle cx="453" cy="22" r="1.2" opacity="0.50" class="tw" style="animation-delay:0.5s"/><circle cx="248" cy="25" r="0.7" opacity="0.90"/><circle cx="169" cy="32" r="0.7" opacity="0.87" class="tw" style="animation-delay:3.8s"/><circle cx="329" cy="46" r="1" opacity="0.46"/><circle cx="18" cy="7" r="1.5" opacity="0.49"/><circle cx="58" cy="11" r="1" opacity="0.63"/><circle cx="263" cy="21" r="0.5" opacity="0.62"/><circle cx="136" cy="51" r="0.5" opacity="0.57"/><circle cx="362" cy="79" r="0.5" opacity="0.41"/><circle cx="190" cy="78" r="1.5" opacity="0.99" class="tw" style="animation-delay:1.0s"/><circle cx="194" cy="11" r="0.6" opacity="0.50"/><circle cx="389" cy="41" r="0.8" opacity="0.73"/><circle cx="376" cy="52" r="1.2" opacity="0.46"/><circle cx="300" cy="4" r="0.5" opacity="0.96"/><circle cx="334" cy="30" r="0.8" opacity="0.44"/><circle cx="420" cy="92" r="0.8" opacity="0.77" class="tw" style="animation-delay:0.9s"/><circle cx="451" cy="52" r="1.2" opacity="0.61"/><circle cx="84" cy="20" r="0.6" opacity="0.57" class="tw" style="animation-delay:0.3s"/><circle cx="452" cy="43" r="1.2" opacity="0.60"/><circle cx="105" cy="92" r="0.5" opacity="0.59"/><circle cx="390" cy="85" r="0.7" opacity="0.77" class="tw" style="animation-delay:0.4s"/><circle cx="371" cy="9" r="0.6" opacity="0.44" class="tw" style="animation-delay:1.0s"/><circle cx="254" cy="7" r="0.5" opacity="0.85" class="tw" style="animation-delay:0.0s"/><circle cx="165" cy="45" r="1.5" opacity="0.88" class="tw" style="animation-delay:2.0s"/><circle cx="35" cy="90" r="0.6" opacity="0.48" class="tw" style="animation-delay:0.6s"/></g><path d="M-10 30 C120 50 300 70 470 120" stroke="url(#bn1w)" stroke-width="40" fill="none"/><circle cx="390" cy="34" r="30" fill="url(#bn1m)"/><path d="M398 20a14 14 0 1 0 0 28a11 11 0 1 1 0-28z" fill="#f4e7a8"/><path d="M0 112 C80 96 150 92 230 100 C300 106 380 92 460 98 L460 130 L0 130Z" fill="#26254a"/><path d="M0 122 C90 112 200 116 300 110 C360 106 420 112 460 110 L460 130 L0 130Z" fill="#17172f"/><g stroke="#17172f" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M160 112 l8-18 l8 18M168 94v18"/></g><path d="M158 86 l26-12 l3 6 l-26 12z" fill="#17172f"/><circle cx="190" cy="72" r="1.6" fill="#f4e7a8" opacity=".8"/><g fill="#17172f"><circle cx="146" cy="84" r="5"/><path d="M139 112 q0-20 7-22 q8 2 8 22z"/><path d="M150 92 l9-4 l1 3 l-9 4z"/></g><g class="shoot"><line x1="300" y1="22" x2="330" y2="10" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g><g fill="#cdf58a"><circle class="ff" cx="250" cy="104" r="1.6"/><circle class="ff" style="animation-delay:-3s" cx="290" cy="98" r="1.3"/></g></svg>
+  <h2><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#f4e7a8" stroke-width="1.3"/><path d="M8 3v4M18 3v4M3 11h20" stroke="#f4e7a8" stroke-width="1.3"/></svg>いつ見に行く？</h2>
+  <div class="card">
+   <div class="row">
+    <label class="f">日付<input type="date" id="date"></label>
+    <div class="row" style="flex:0 0 auto">
+     <button class="tbtn" id="prev" aria-label="前の日">‹ 前日</button>
+     <button class="tbtn" id="next" aria-label="次の日">翌日 ›</button>
+    </div>
+   </div>
+   <div class="row" style="margin-top:12px;justify-content:space-between">
+    <span style="font-size:13px;color:var(--mute)">観察する時刻</span>
+    <span class="timeval" id="timeval">21:00</span>
+   </div>
+   <input type="range" id="time" min="0" max="600" step="10" value="180" aria-label="観察する時刻（18時から翌4時）">
+   <div class="row" style="margin-top:10px">
+    <button class="tbtn" id="today">今日</button>
+    <button class="tbtn acc" id="newmoon">次の新月の夜へ</button>
+   </div>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26"><path d="M19 16A8 8 0 1 1 10 5a6.5 6.5 0 0 0 9 11z" fill="#f4e7a8"/></svg>その夜の月</h2>
+  <div class="card">
+   <div class="moon">
+    <svg id="moonsvg" viewBox="-50 -50 100 100" width="100" height="100" role="img" aria-label="月の形"></svg>
+    <div>
+     <div class="big" id="moonname">—</div>
+     <div id="moondetail" style="font-size:14px;color:var(--mute)"></div>
+    </div>
+   </div>
+   <div class="tl" id="tl" aria-hidden="true"></div>
+   <div class="tlx"><span>18時</span><span>21時</span><span>0時</span><span>3時</span><span>4時</span></div>
+   <div class="key"><span style="--c:#5a5a92">薄明</span><span style="--c:#0d0f1f">真っ暗な夜</span><span style="--c:#c9bd86">月が出ている</span></div>
+   <div class="advice" id="advice"></div>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26" fill="none" stroke="#9fd8cb" stroke-width="1.3"><circle cx="13" cy="13" r="10"/><path d="M6 9l5 3 4-4 5 5"/><circle cx="6" cy="9" r="1.2" fill="#fff"/><circle cx="11" cy="12" r="1.2" fill="#fff"/><circle cx="15" cy="8" r="1.2" fill="#fff"/><circle cx="20" cy="13" r="1.2" fill="#fff"/></svg>見上げると、こんな空</h2>
+  <div class="card">
+   <p style="margin:0 0 6px"><span class="spotname" id="spotname">正丸峠</span> から見た、頭の真上を中心にした星図です。</p>
+   <svg id="chart" viewBox="0 0 400 400" role="img" aria-label="頭の真上を中心にした星図"></svg>
+   <div class="objs" id="objs"></div>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26"><path d="M13 3l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7L13 17.3l-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z" fill="none" stroke="#f4e7a8" stroke-width="1.3" stroke-linejoin="round"/></svg>この時刻の星見スポット</h2>
+  <div class="spots" id="spots"></div>
+  <p class="note">数字は空の暗さ（等級／平方秒角）。大きいほど暗く、20を超えると天の川が見えてきます。月と薄明の明るさを差し引いた、この日この時刻の推定値です。</p>
+
+ </section>
+
+ <!-- ======== 暗い空の地図 ======== -->
+ <section id="p-sky" role="tabpanel" aria-labelledby="tab-sky" hidden>
+    <svg class="banner" viewBox="0 0 460 130" role="img" aria-label="森の上の満月とホタルとフクロウのイラスト"><defs><linearGradient id="bn2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11143a"/><stop offset="1" stop-color="#3a3466"/></linearGradient><radialGradient id="bn2m"><stop offset="0" stop-color="#f4e7a8" stop-opacity=".45"/><stop offset="1" stop-color="#f4e7a8" stop-opacity="0"/></radialGradient><linearGradient id="bn2w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd6ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient></defs><rect width="460" height="130" fill="url(#bn2g)"/><g fill="#fff"><circle cx="440" cy="85" r="0.5" opacity="0.50" class="tw" style="animation-delay:1.4s"/><circle cx="372" cy="77" r="0.7" opacity="0.76"/><circle cx="267" cy="14" r="0.8" opacity="0.88"/><circle cx="396" cy="46" r="0.7" opacity="0.67"/><circle cx="123" cy="3" r="0.5" opacity="0.96"/><circle cx="418" cy="38" r="1" opacity="0.54" class="tw" style="animation-delay:0.7s"/><circle cx="81" cy="16" r="1" opacity="1.00"/><circle cx="310" cy="16" r="0.8" opacity="0.84"/><circle cx="417" cy="69" r="1.5" opacity="0.62"/><circle cx="395" cy="40" r="1.5" opacity="0.84"/><circle cx="301" cy="22" r="0.7" opacity="0.70"/><circle cx="383" cy="32" r="0.8" opacity="0.68"/><circle cx="261" cy="83" r="1.2" opacity="0.80"/><circle cx="433" cy="73" r="1.5" opacity="0.56" class="tw" style="animation-delay:3.6s"/><circle cx="419" cy="28" r="1.5" opacity="0.70"/><circle cx="238" cy="59" r="1" opacity="0.84"/><circle cx="225" cy="33" r="1.2" opacity="0.45"/><circle cx="377" cy="65" r="1.5" opacity="0.44" class="tw" style="animation-delay:3.0s"/><circle cx="300" cy="25" r="0.6" opacity="0.95"/><circle cx="347" cy="12" r="0.7" opacity="0.93" class="tw" style="animation-delay:0.8s"/><circle cx="195" cy="65" r="0.5" opacity="0.55" class="tw" style="animation-delay:1.4s"/><circle cx="11" cy="10" r="0.5" opacity="0.41" class="tw" style="animation-delay:2.9s"/><circle cx="118" cy="73" r="0.6" opacity="0.71"/><circle cx="1" cy="53" r="1.5" opacity="0.49"/><circle cx="17" cy="31" r="1" opacity="0.85"/><circle cx="132" cy="44" r="0.7" opacity="0.86"/><circle cx="340" cy="81" r="1.5" opacity="0.77"/><circle cx="71" cy="86" r="0.5" opacity="0.59"/><circle cx="47" cy="40" r="1.5" opacity="0.71"/><circle cx="359" cy="44" r="0.7" opacity="0.56" class="tw" style="animation-delay:3.8s"/><circle cx="279" cy="38" r="0.5" opacity="0.98"/><circle cx="308" cy="23" r="0.6" opacity="0.78" class="tw" style="animation-delay:0.4s"/><circle cx="234" cy="89" r="0.5" opacity="0.54"/><circle cx="205" cy="23" r="1" opacity="0.77" class="tw" style="animation-delay:3.2s"/><circle cx="166" cy="62" r="0.7" opacity="0.40"/><circle cx="16" cy="37" r="0.5" opacity="0.45"/><circle cx="47" cy="2" r="1.5" opacity="0.71" class="tw" style="animation-delay:0.9s"/><circle cx="214" cy="28" r="1.2" opacity="0.81"/><circle cx="350" cy="19" r="1.5" opacity="0.71"/><circle cx="267" cy="5" r="0.8" opacity="0.75"/><circle cx="423" cy="60" r="0.8" opacity="0.71"/><circle cx="424" cy="55" r="0.7" opacity="0.96"/><circle cx="142" cy="79" r="0.8" opacity="0.90" class="tw" style="animation-delay:1.2s"/><circle cx="309" cy="1" r="0.8" opacity="0.68" class="tw" style="animation-delay:2.5s"/><circle cx="409" cy="55" r="0.5" opacity="0.62"/><circle cx="430" cy="7" r="1.5" opacity="0.47"/><circle cx="172" cy="64" r="0.6" opacity="0.64"/><circle cx="56" cy="11" r="0.5" opacity="0.60"/><circle cx="180" cy="19" r="0.5" opacity="0.87" class="tw" style="animation-delay:2.6s"/><circle cx="333" cy="45" r="0.7" opacity="0.48"/><circle cx="172" cy="44" r="1.5" opacity="0.97"/><circle cx="370" cy="84" r="1.5" opacity="0.64"/><circle cx="72" cy="54" r="1" opacity="0.81"/><circle cx="423" cy="53" r="1.5" opacity="0.44"/><circle cx="81" cy="49" r="1.5" opacity="0.44"/><circle cx="40" cy="81" r="1.5" opacity="0.48"/><circle cx="136" cy="21" r="1.2" opacity="0.60"/><circle cx="79" cy="26" r="0.6" opacity="0.97"/><circle cx="348" cy="9" r="1" opacity="0.50" class="tw" style="animation-delay:2.1s"/><circle cx="72" cy="85" r="0.6" opacity="1.00"/></g><circle cx="80" cy="30" r="26" fill="url(#bn2m)"/><circle cx="80" cy="30" r="11" fill="#f4e7a8"/><path d="M0 104 C100 88 160 96 230 92 C320 86 380 98 460 92 L460 130 L0 130Z" fill="#232246"/><g fill="#16162e"><path d="M0 130 l15.0 -52 l15.0 52z"/><path d="M22 130 l13.0 -40 l13.0 40z"/><path d="M44 130 l17.0 -62 l17.0 62z"/><path d="M74 130 l12.0 -38 l12.0 38z"/><path d="M330 130 l15.0 -46 l15.0 46z"/><path d="M356 130 l18.0 -66 l18.0 66z"/><path d="M390 130 l13.0 -44 l13.0 44z"/><path d="M412 130 l17.0 -58 l17.0 58z"/><path d="M440 130 l15.0 -40 l15.0 40z"/></g><path d="M250 130 C250 110 254 96 262 84" stroke="#16162e" stroke-width="5" fill="none"/><path d="M258 92 C276 86 294 88 306 84" stroke="#16162e" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="translate(290 70)"><path d="M-7 14c0-14 2-20 7-20s7 6 7 20z" fill="#16162e"/><path d="M-6 -4l-2-5 4 3M6 -4l2-5-4 3" fill="#16162e"/><circle cx="-3" cy="0" r="1.6" fill="#f4e7a8"/><circle cx="3" cy="0" r="1.6" fill="#f4e7a8"/></g><g fill="#d8f7a0"><circle class="ff" style="animation-delay:-0s" cx="130" cy="110" r="1.8"/><circle class="ff" style="animation-delay:-2s" cx="160" cy="100" r="1.4"/><circle class="ff" style="animation-delay:-4s" cx="200" cy="114" r="1.6"/><circle class="ff" style="animation-delay:-1s" cx="230" cy="104" r="1.3"/><circle class="ff" style="animation-delay:-6s" cx="180" cy="92" r="1.1"/><circle class="ff" style="animation-delay:-3s" cx="310" cy="112" r="1.5"/><circle class="ff" style="animation-delay:-5s" cx="110" cy="98" r="1.2"/></g></svg>
+  <p class="poem">森が残るところに、夜が残る。<br>夜が残るところに、星が残る。</p>
+  <div class="card" style="margin-top:14px">
+   <p class="find" id="skyfind"></p>
+   <div class="seg" role="group" aria-label="地図に映すもの">
+    <button id="m-sky" aria-pressed="true">星空の暗さ（推定）</button>
+    <button id="m-veg" aria-pressed="false">植生自然度</button>
+   </div>
+   <div class="stat">
+    <div><small>天の川が見える暗さ（20以上）の広さ</small><b id="s-mw">—</b><small id="s-mwp"></small></div>
+    <div><small>流域の空の暗さ（平均）</small><b id="s-mean">—</b><small>等級／平方秒角</small></div>
+   </div>
+   <p class="note" style="color:var(--mute)">地図のマス目にカーソルを合わせると、その場所の植生と推定の暗さが出ます。</p>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26" fill="none" stroke="#9fd8cb" stroke-width="1.3"><path d="M13 22V10"/><path d="M13 14c-5 0-7-4-7-8 4 0 7 2 7 6M13 12c0-4 3-7 8-7 0 5-3 8-8 8"/></svg>自然が多いほど、空は暗い</h2>
+  <div class="card">
+   <p style="margin:0">流域を植生自然度（環境省の、人の手が入っている度合いの10段階）ごとに分けて、空の暗さの平均を比べました。</p>
+   <div class="nbars" id="nbars"></div>
+   <div class="stack" id="sstack" style="margin-top:16px"></div>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26"><g fill="none" stroke="#cdf58a" stroke-width="1.2"><ellipse cx="13" cy="15" rx="3" ry="5"/><path d="M10 12c-4-3-6-1-6 1M16 12c4-3 6-1 6 1"/></g><circle cx="13" cy="20" r="3" fill="#cdf58a" opacity=".6"/></svg>星空と、夜の生きもの</h2>
+  <div class="card">
+   <div class="creatures">
+    <figure><svg viewBox="0 0 64 64"><circle cx="32" cy="40" r="14" fill="url(#cfg)"/><defs><radialGradient id="cfg"><stop offset="0" stop-color="#e9ffb0"/><stop offset="1" stop-color="#cdf58a" stop-opacity="0"/></radialGradient></defs><g fill="none" stroke="#efeaf6" stroke-width="1.3" stroke-linecap="round"><ellipse cx="32" cy="32" rx="4" ry="8"/><path d="M28 28c-7-6-12-2-11 2s7 3 11 0M36 28c7-6 12-2 11 2s-7 3-11 0M30 24l-3-6M34 24l3-6"/></g></svg>ホタル</figure>
+    <figure><svg viewBox="0 0 64 64"><g fill="none" stroke="#efeaf6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 22v24"/><path d="M32 26c-6-10-20-10-20 0 0 6 8 9 20 6M32 26c6-10 20-10 20 0 0 6-8 9-20 6"/><path d="M32 34c-4 6-12 10-14 6M32 34c4 6 12 10 14 6"/><path d="M30 22c-2-4-5-6-7-6M34 22c2-4 5-6 7-6"/></g></svg>ガ</figure>
+    <figure><svg viewBox="0 0 64 64"><path d="M32 28c-2-3-2-6 0-8 2 2 2 5 0 8zM32 28c-8-6-16-4-26 2 4 0 6 3 6 6 4-2 8-1 10 3 2-4 6-6 10-6 4 0 8 2 10 6 2-4 6-5 10-3 0-3 2-6 6-6-10-6-18-8-26-2z" fill="none" stroke="#efeaf6" stroke-width="1.3" stroke-linejoin="round"/></svg>コウモリ</figure>
+    <figure><svg viewBox="0 0 64 64"><g fill="none" stroke="#efeaf6" stroke-width="1.3" stroke-linecap="round"><path d="M20 18l4 6M44 18l-4 6"/><path d="M22 24c0 18 4 26 10 26s10-8 10-26c-3-2-7-3-10-3s-7 1-10 3z"/><circle cx="27" cy="30" r="3.5"/><circle cx="37" cy="30" r="3.5"/><path d="M32 33l-1.5 3h3z"/><path d="M26 42c4 3 8 3 12 0"/></g><circle cx="27" cy="30" r="1.2" fill="#f4e7a8"/><circle cx="37" cy="30" r="1.2" fill="#f4e7a8"/></svg>フクロウ</figure>
+   </div>
+   <p>夜の人工光は、ホタルや蛾などの夜行性の昆虫、コウモリ、渡り鳥の行動を乱すことが知られています。天の川が見える暗い空は、夜の生きものが暮らせる環境が残っているしるしでもあります。星空の地図は、夜の生物多様性の地図として読むこともできます。</p>
+  </div>
+ </section>
+
+ <!-- ======== 星見カレンダー ======== -->
+ <section id="p-cal" role="tabpanel" aria-labelledby="tab-cal" hidden>
+    <svg class="banner" viewBox="0 0 460 130" role="img" aria-label="山の上に新月から新月まで月の満ち欠けが並ぶイラスト"><defs><linearGradient id="bn3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11143a"/><stop offset="1" stop-color="#3a3466"/></linearGradient><radialGradient id="bn3m"><stop offset="0" stop-color="#f4e7a8" stop-opacity=".45"/><stop offset="1" stop-color="#f4e7a8" stop-opacity="0"/></radialGradient><linearGradient id="bn3w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd6ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient></defs><rect width="460" height="130" fill="url(#bn3g)"/><g fill="#fff"><circle cx="109" cy="54" r="0.7" opacity="0.68"/><circle cx="267" cy="61" r="1.5" opacity="0.73"/><circle cx="88" cy="72" r="1" opacity="0.69"/><circle cx="294" cy="15" r="1.2" opacity="0.63" class="tw" style="animation-delay:3.7s"/><circle cx="7" cy="78" r="0.6" opacity="0.75"/><circle cx="139" cy="3" r="1.5" opacity="0.76"/><circle cx="423" cy="39" r="1.5" opacity="0.64"/><circle cx="368" cy="44" r="0.6" opacity="0.46"/><circle cx="63" cy="22" r="1.2" opacity="0.78"/><circle cx="138" cy="51" r="0.8" opacity="0.72"/><circle cx="187" cy="23" r="0.7" opacity="0.96"/><circle cx="394" cy="99" r="1.2" opacity="0.82"/><circle cx="150" cy="54" r="1" opacity="0.83"/><circle cx="97" cy="83" r="1" opacity="0.47"/><circle cx="222" cy="64" r="0.8" opacity="0.65" class="tw" style="animation-delay:3.2s"/><circle cx="69" cy="29" r="1.5" opacity="0.47"/><circle cx="278" cy="76" r="0.8" opacity="0.60"/><circle cx="405" cy="98" r="1" opacity="0.40" class="tw" style="animation-delay:0.1s"/><circle cx="50" cy="54" r="0.6" opacity="0.57"/><circle cx="121" cy="69" r="1.5" opacity="0.62"/><circle cx="64" cy="86" r="0.8" opacity="0.71"/><circle cx="296" cy="60" r="1" opacity="0.89" class="tw" style="animation-delay:3.9s"/><circle cx="125" cy="63" r="1.2" opacity="0.99" class="tw" style="animation-delay:1.2s"/><circle cx="240" cy="55" r="0.5" opacity="0.99"/><circle cx="145" cy="38" r="1" opacity="0.44"/><circle cx="289" cy="47" r="1.2" opacity="0.77"/><circle cx="128" cy="49" r="1" opacity="0.98" class="tw" style="animation-delay:2.7s"/><circle cx="116" cy="46" r="1" opacity="0.51"/><circle cx="85" cy="76" r="1.5" opacity="0.58"/><circle cx="173" cy="77" r="0.5" opacity="0.81"/><circle cx="60" cy="50" r="1.2" opacity="0.54"/><circle cx="86" cy="44" r="1.2" opacity="0.97" class="tw" style="animation-delay:2.4s"/><circle cx="310" cy="22" r="1.5" opacity="0.50"/><circle cx="155" cy="65" r="1" opacity="0.54"/><circle cx="56" cy="53" r="0.6" opacity="0.90"/><circle cx="264" cy="86" r="0.7" opacity="0.79"/><circle cx="371" cy="35" r="0.6" opacity="0.71"/><circle cx="391" cy="46" r="1.2" opacity="0.65"/><circle cx="188" cy="92" r="0.6" opacity="0.90" class="tw" style="animation-delay:1.9s"/><circle cx="286" cy="51" r="1" opacity="0.96"/><circle cx="102" cy="75" r="1.5" opacity="0.85"/><circle cx="443" cy="54" r="0.6" opacity="0.91"/><circle cx="447" cy="12" r="0.6" opacity="0.82" class="tw" style="animation-delay:3.6s"/><circle cx="425" cy="90" r="0.8" opacity="0.41"/><circle cx="343" cy="17" r="0.7" opacity="0.72" class="tw" style="animation-delay:0.1s"/><circle cx="24" cy="91" r="0.5" opacity="0.55"/><circle cx="396" cy="48" r="1.5" opacity="0.47" class="tw" style="animation-delay:0.9s"/><circle cx="408" cy="12" r="0.6" opacity="0.95"/><circle cx="371" cy="82" r="0.5" opacity="0.74"/><circle cx="184" cy="76" r="0.6" opacity="0.72"/><circle cx="195" cy="47" r="1.5" opacity="0.91"/><circle cx="357" cy="5" r="0.5" opacity="0.91" class="tw" style="animation-delay:3.9s"/><circle cx="40" cy="50" r="0.7" opacity="0.63" class="tw" style="animation-delay:0.3s"/><circle cx="179" cy="30" r="0.7" opacity="0.47" class="tw" style="animation-delay:1.3s"/><circle cx="256" cy="72" r="0.8" opacity="0.74"/><circle cx="20" cy="46" r="1.2" opacity="0.63"/><circle cx="369" cy="62" r="0.8" opacity="0.86" class="tw" style="animation-delay:2.5s"/><circle cx="145" cy="95" r="0.8" opacity="0.55"/><circle cx="246" cy="70" r="0.5" opacity="0.53"/><circle cx="60" cy="3" r="0.7" opacity="0.94"/></g><circle cx="40" cy="78" r="9" fill="#3b3a66" stroke="#6a6292" stroke-width=".8"/><circle cx="88" cy="60" r="9" fill="#3b3a66"/><path d="M88 51 A9 9 0 0 1 88 69 A6.36 9 0 0 0 88 51z" fill="#f4e7a8"/><circle cx="135" cy="44" r="9" fill="#3b3a66"/><path d="M135 35 A9 9 0 0 1 135 53 A0.00 9 0 0 0 135 35z" fill="#f4e7a8"/><circle cx="182" cy="34" r="9" fill="#3b3a66"/><path d="M182 25 A9 9 0 0 1 182 43 A6.36 9 0 0 1 182 25z" fill="#f4e7a8"/><circle cx="230" cy="30" r="9" fill="#3b3a66"/><path d="M230 21 A9 9 0 0 0 230 39 A9.00 9 0 0 0 230 21z" fill="#f4e7a8"/><circle cx="278" cy="34" r="9" fill="#3b3a66"/><path d="M278 25 A9 9 0 0 0 278 43 A6.36 9 0 0 0 278 25z" fill="#f4e7a8"/><circle cx="325" cy="44" r="9" fill="#3b3a66"/><path d="M325 35 A9 9 0 0 0 325 53 A0.00 9 0 0 0 325 35z" fill="#f4e7a8"/><circle cx="372" cy="60" r="9" fill="#3b3a66"/><path d="M372 51 A9 9 0 0 0 372 69 A6.36 9 0 0 1 372 51z" fill="#f4e7a8"/><circle cx="420" cy="78" r="9" fill="#3b3a66" stroke="#6a6292" stroke-width=".8"/><path d="M0 112 C60 104 110 90 150 96 C180 80 200 70 216 62 L224 65 L232 61 L240 64 L248 60 C270 76 300 92 340 96 C390 92 430 100 460 96 L460 130 L0 130Z" fill="#26254a"/><path d="M0 124 C120 114 260 120 460 114 L460 130 L0 130Z" fill="#17172f"/></svg>
+  <p class="poem">月のない夜を、数えてみる。<br>そのどれかに、天の川が待っている。</p>
+  <div class="card" style="margin-top:14px">
+   <div class="mnav">
+    <button class="tbtn" id="mprev" aria-label="前の月">‹</button>
+    <span class="mname" id="mname">—</span>
+    <button class="tbtn" id="mnext" aria-label="次の月">›</button>
+   </div>
+   <p class="find" id="calfind" style="margin-top:14px"></p>
+   <div class="cal" id="cal"></div>
+   <div class="key" style="margin-top:10px"><span style="--c:#9aa4f2">月のない暗い時間（18〜翌4時）</span><span style="--c:#f4e7a8">天の川をねらえる夜</span></div>
+   <p class="note">日付を押すと、その夜の「今夜の空」に移ります。判定は <span class="spotname" id="calspot">正丸峠</span> の空の暗さで計算しています。</p>
+  </div>
+  <h2><svg viewBox="0 0 26 26"><path d="M13 3l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7L13 17.3l-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z" fill="#f4e7a8"/></svg>この先のおすすめの夜</h2>
+  <div class="best" id="best"></div>
+ </section>
+
+ <!-- ======== データ ======== -->
+ <section id="p-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+  <svg class="banner" viewBox="0 0 460 130" role="img" aria-label="等高線の地図と鉛筆と星座のイラスト"><defs><linearGradient id="bn4g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11143a"/><stop offset="1" stop-color="#3a3466"/></linearGradient><radialGradient id="bn4m"><stop offset="0" stop-color="#f4e7a8" stop-opacity=".45"/><stop offset="1" stop-color="#f4e7a8" stop-opacity="0"/></radialGradient><linearGradient id="bn4w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd6ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient></defs><rect width="460" height="130" fill="url(#bn4g)"/><g fill="#fff"><circle cx="109" cy="12" r="0.8" opacity="0.45"/><circle cx="9" cy="66" r="0.7" opacity="0.86"/><circle cx="102" cy="64" r="0.7" opacity="0.90"/><circle cx="120" cy="113" r="0.5" opacity="0.88"/><circle cx="368" cy="23" r="0.7" opacity="0.92"/><circle cx="442" cy="102" r="0.7" opacity="0.80" class="tw" style="animation-delay:2.4s"/><circle cx="233" cy="21" r="0.8" opacity="0.97"/><circle cx="376" cy="113" r="1.5" opacity="0.95"/><circle cx="263" cy="106" r="1.5" opacity="0.52"/><circle cx="195" cy="35" r="0.8" opacity="0.89" class="tw" style="animation-delay:1.2s"/><circle cx="20" cy="6" r="1.2" opacity="0.71"/><circle cx="298" cy="84" r="0.6" opacity="0.52"/><circle cx="190" cy="24" r="1.2" opacity="0.51"/><circle cx="201" cy="71" r="1.2" opacity="0.94"/><circle cx="46" cy="7" r="0.6" opacity="0.75"/><circle cx="397" cy="15" r="0.6" opacity="0.42"/><circle cx="164" cy="10" r="0.7" opacity="0.98"/><circle cx="8" cy="35" r="0.6" opacity="0.65"/><circle cx="434" cy="74" r="1.5" opacity="0.94" class="tw" style="animation-delay:2.5s"/><circle cx="134" cy="30" r="1" opacity="0.60"/><circle cx="4" cy="5" r="0.6" opacity="0.88"/><circle cx="459" cy="69" r="0.8" opacity="0.65"/><circle cx="96" cy="7" r="0.5" opacity="0.76"/><circle cx="446" cy="73" r="1" opacity="0.55"/><circle cx="459" cy="15" r="1" opacity="1.00"/><circle cx="300" cy="24" r="0.6" opacity="0.42" class="tw" style="animation-delay:1.6s"/><circle cx="194" cy="30" r="0.8" opacity="0.70"/><circle cx="15" cy="31" r="0.6" opacity="0.86"/><circle cx="192" cy="31" r="0.7" opacity="0.74" class="tw" style="animation-delay:3.7s"/><circle cx="456" cy="48" r="1.2" opacity="0.87"/><circle cx="343" cy="59" r="0.5" opacity="0.96"/><circle cx="263" cy="113" r="0.6" opacity="0.79"/><circle cx="368" cy="77" r="1.5" opacity="0.53"/><circle cx="369" cy="96" r="0.7" opacity="0.97"/><circle cx="34" cy="117" r="1.2" opacity="0.43"/><circle cx="414" cy="15" r="0.7" opacity="0.44"/><circle cx="77" cy="76" r="1" opacity="0.64"/><circle cx="180" cy="96" r="0.6" opacity="0.41"/><circle cx="403" cy="14" r="1.5" opacity="0.63"/><circle cx="102" cy="6" r="0.6" opacity="0.89" class="tw" style="animation-delay:2.4s"/></g><g transform="rotate(-4 160 70)"><rect x="40" y="18" width="240" height="104" rx="8" fill="#232a55" stroke="#4a538a"/><ellipse cx="150" cy="70" rx="90" ry="40" fill="none" stroke="#9fd8cb" stroke-opacity="0.25" stroke-width="1"/><ellipse cx="152" cy="69" rx="74" ry="33" fill="none" stroke="#9fd8cb" stroke-opacity="0.35" stroke-width="1"/><ellipse cx="154" cy="68" rx="58" ry="26" fill="none" stroke="#9fd8cb" stroke-opacity="0.45" stroke-width="1"/><ellipse cx="156" cy="67" rx="42" ry="19" fill="none" stroke="#9fd8cb" stroke-opacity="0.55" stroke-width="1"/><ellipse cx="158" cy="66" rx="26" ry="12" fill="none" stroke="#9fd8cb" stroke-opacity="0.65" stroke-width="1"/><path d="M60 108 C110 90 150 100 190 76 C220 60 250 66 270 40" stroke="#7cc4e4" stroke-width="1.6" fill="none" stroke-dasharray="1 0"/><path d="M158 66 l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7-5.9-3.7-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z" fill="#f4e7a8"/></g><g transform="rotate(35 330 70)"><rect x="300" y="64" width="80" height="10" rx="2" fill="#e3aab8"/><path d="M380 64 l14 5 -14 5z" fill="#f6c58e"/><rect x="292" y="64" width="10" height="10" rx="2" fill="#9fd8cb"/></g><g fill="none" stroke="#f4e7a8" stroke-opacity=".6"><path d="M360 24 L390 16 L414 30 L440 22"/></g><g fill="#fff"><circle cx="360" cy="24" r="1.6"/><circle cx="390" cy="16" r="1.8"/><circle cx="414" cy="30" r="1.4"/><circle cx="440" cy="22" r="1.6"/></g></svg>
+  <h2><svg viewBox="0 0 26 26" fill="none" stroke="#9fd8cb" stroke-width="1.3"><path d="M4 6h18v14H4z"/><path d="M4 10h18M10 10v10"/></svg>どうやって推定したか</h2>
+  <div class="card">
+   <p>横瀬町のまわりには、環境省「星空観察」の観測地点がありません。そこで、<b style="color:var(--ink)">環境ジオポータルの「現存植生図2024」</b>で横瀬周辺の土地の様子（森・草原・畑・住宅地・市街地など 5,661区画）を調べ、それぞれに、<b style="color:var(--ink)">環境省「星空観察」で全国の観測から出ている「まわりの環境ごとの平均的な空の暗さ」</b>を当てはめました。</p>
+   <table><thead><tr><th>植生図の区分</th><th>当てはめた星空観察の区分</th><th class="n" style="text-align:right">暗さ</th></tr></thead><tbody id="maptable"></tbody></table>
+   <p style="margin-top:12px">街の灯りは周りの空にもにじむので、100mのマス目ごとに、半径約2kmまでの明るさをなだらかに広げています（ガウス分布、標準偏差500m）。</p>
+   <p>「今夜の空」では、この暗さから、月の明るさ（満ち欠けと高さ）と夕方・明け方の薄明の明るさを差し引いて、その日その時刻の空の暗さを出しています。月と星の位置は天文計算で求めています。</p>
+   <p class="note">簡易的な推定です。標高、街灯の向き、遠くの都市の光は入っていません。いつか現地で測った値と比べたいところです。</p>
+  </div>
+
+  <h2><svg viewBox="0 0 26 26" fill="none" stroke="#f4e7a8" stroke-width="1.3"><path d="M5 4h11l5 5v13H5z"/><path d="M16 4v5h5"/></svg>このサイトのファイル</h2>
+  <div class="card">
+   <table><tbody>
+    <tr><td>data/sky_estimate.geojson</td><td>100mマスごとの星空の暗さ推定</td></tr>
+    <tr><td>data/sky_estimate.fgb</td><td>同じ内容の FlatGeobuf（QGIS向け）</td></tr>
+    <tr><td>data/vegetation.geojson</td><td>植生自然度と星空の区分つきの植生</td></tr>
+    <tr><td>data/star_spots.geojson / .fgb</td><td>星見スポット</td></tr>
+    <tr><td>data/sky_summary.json</td><td>面積などの集計</td></tr>
+    <tr><td>code/raw/</td><td>元データ（ジオポータルの植生図、星空観察の区分別平均値、流域界、地理院タイル）</td></tr>
+    <tr><td>data/base_*.geojson</td><td>背景地図（等高線・道路・鉄道・川・水域・地名）</td></tr>
+    <tr><td>data/terrain/</td><td>陰影と3D地形のための標高タイル（Terrarium形式）</td></tr>
+    <tr><td>code/build_sky.py</td><td>元データから推定マップを作るプログラム</td></tr>
+    <tr><td>code/build_basemap.py</td><td>地理院タイルから背景地図のデータを作るプログラム</td></tr>
+   </tbody></table>
+  </div>
+ </section>
+
+  <svg class="orn" viewBox="0 0 180 18" aria-hidden="true"><path d="M0 9H62M118 9H180" stroke="#3a4170"/><path d="M70 12 L82 5 L96 10 L110 4" stroke="#9fd8cb" stroke-opacity=".6" fill="none"/><g fill="#f4e7a8"><circle cx="70" cy="12" r="1.6"/><circle cx="82" cy="5" r="2"/><circle cx="96" cy="10" r="1.5"/><circle cx="110" cy="4" r="1.8"/></g></svg>
+  <h2><svg viewBox="0 0 26 26" fill="none" stroke="#b6b1cd" stroke-width="1.3"><path d="M4 5h7c1.5 0 2 1 2 2v14c0-1-1-2-2-2H4zM22 5h-7c-1.5 0-2 1-2 2v14c0-1 1-2 2-2h7z"/></svg>出典</h2>
+  <ol class="src">
+   <li><b>環境省 環境ジオポータル「現存植生図2024_関東ブロック」</b>（自然環境保全基礎調査、生物多様性センター）<br><a href="https://geoportal.env.go.jp/datasets/490a48eaae6d464f8feacc50ad5bf6e5_0">https://geoportal.env.go.jp/datasets/490a48eaae6d464f8feacc50ad5bf6e5_0</a>（生物多様性センターウェブサイト利用規約、CC BY 4.0 互換）。横瀬周辺を切り出して使用</li>
+   <li><b>環境省「星空観察（デジタルカメラによる夜空の明るさ調査）」令和7年度冬 結果</b>：継続観察登録地点の地域区分別平均値（<a href="https://www.env.go.jp/press/press_03725.html">報道発表</a>、CC BY）</li>
+   <li><b>流域界</b>：国土数値情報 流域界・非集水域データ（<a href="https://github.com/furuhashilab/YOKOZEatlas2026">YOKOZE Atlas 2026</a> 収録版）</li>
+   <li><b>背景地図</b>：国土地理院 <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>「標高タイル」（陰影・3D地形・山の標高）と <a href="https://github.com/gsi-cyberjapan/gsimaps-vector-experiment">地理院地図Vector（ベクトルタイル 実験提供）</a>（等高線・道路・鉄道・川・地名）を加工して作成（国土地理院コンテンツ利用規約、CC BY 4.0 互換）</li>
+   <li><b>月と星の位置</b>：簡易天文計算（誤差は数分程度）</li>
+  </ol>
+  <svg class="banner foot" viewBox="0 0 460 150" role="img" aria-label="草の上に寝ころんで天の川を見上げる二人のイラスト"><defs><linearGradient id="bn5g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1030"/><stop offset="1" stop-color="#2f2b5a"/></linearGradient><linearGradient id="bn5w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd6ff" stop-opacity="0"/><stop offset=".5" stop-color="#e6d6ff" stop-opacity=".22"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></linearGradient></defs><rect width="460" height="150" fill="url(#bn5g)"/><path d="M40 -10 C160 40 300 70 480 150" stroke="url(#bn5w)" stroke-width="60" fill="none"/><g fill="#fff"><circle cx="287" cy="85" r="1.5" opacity="0.90"/><circle cx="300" cy="61" r="1.5" opacity="0.97"/><circle cx="299" cy="104" r="0.5" opacity="0.92"/><circle cx="175" cy="12" r="0.6" opacity="0.57" class="tw" style="animation-delay:0.9s"/><circle cx="422" cy="88" r="0.6" opacity="0.44"/><circle cx="284" cy="51" r="0.6" opacity="0.53" class="tw" style="animation-delay:3.5s"/><circle cx="99" cy="113" r="1.5" opacity="0.52" class="tw" style="animation-delay:1.3s"/><circle cx="403" cy="72" r="0.6" opacity="0.81"/><circle cx="445" cy="103" r="0.7" opacity="0.96" class="tw" style="animation-delay:1.7s"/><circle cx="121" cy="38" r="1.5" opacity="0.40"/><circle cx="312" cy="39" r="0.7" opacity="0.58"/><circle cx="320" cy="21" r="0.8" opacity="0.43"/><circle cx="449" cy="3" r="1.2" opacity="0.64"/><circle cx="253" cy="48" r="0.8" opacity="0.41"/><circle cx="21" cy="21" r="0.6" opacity="0.89" class="tw" style="animation-delay:1.0s"/><circle cx="213" cy="59" r="1" opacity="0.68"/><circle cx="271" cy="90" r="0.7" opacity="0.42"/><circle cx="435" cy="10" r="0.7" opacity="0.62"/><circle cx="68" cy="32" r="1.2" opacity="0.59"/><circle cx="146" cy="20" r="0.5" opacity="0.83"/><circle cx="142" cy="56" r="1.2" opacity="0.72" class="tw" style="animation-delay:3.9s"/><circle cx="187" cy="27" r="1" opacity="0.55"/><circle cx="299" cy="17" r="1.2" opacity="0.90" class="tw" style="animation-delay:2.0s"/><circle cx="60" cy="84" r="0.6" opacity="0.87"/><circle cx="49" cy="50" r="0.6" opacity="0.48" class="tw" style="animation-delay:1.7s"/><circle cx="424" cy="71" r="0.6" opacity="0.67"/><circle cx="225" cy="84" r="0.8" opacity="0.68"/><circle cx="415" cy="13" r="1.5" opacity="0.98"/><circle cx="288" cy="57" r="0.7" opacity="0.71" class="tw" style="animation-delay:2.0s"/><circle cx="252" cy="58" r="0.5" opacity="0.86"/><circle cx="320" cy="76" r="1.5" opacity="0.74"/><circle cx="307" cy="96" r="0.7" opacity="0.81"/><circle cx="135" cy="109" r="1.2" opacity="0.68" class="tw" style="animation-delay:3.4s"/><circle cx="356" cy="37" r="0.7" opacity="0.89"/><circle cx="298" cy="92" r="0.7" opacity="0.61"/><circle cx="431" cy="47" r="1.5" opacity="0.67" class="tw" style="animation-delay:3.5s"/><circle cx="168" cy="38" r="0.6" opacity="0.50"/><circle cx="385" cy="108" r="0.8" opacity="0.45"/><circle cx="309" cy="48" r="1" opacity="0.75"/><circle cx="306" cy="48" r="1" opacity="0.92"/><circle cx="125" cy="115" r="0.6" opacity="0.79" class="tw" style="animation-delay:1.8s"/><circle cx="101" cy="79" r="1.2" opacity="0.99"/><circle cx="451" cy="19" r="0.6" opacity="0.69" class="tw" style="animation-delay:3.9s"/><circle cx="252" cy="48" r="0.7" opacity="0.77"/><circle cx="271" cy="27" r="0.7" opacity="0.57" class="tw" style="animation-delay:1.6s"/><circle cx="189" cy="13" r="1.5" opacity="0.98"/><circle cx="253" cy="35" r="0.7" opacity="0.60"/><circle cx="267" cy="110" r="1.5" opacity="0.74" class="tw" style="animation-delay:1.6s"/><circle cx="248" cy="54" r="0.6" opacity="0.74"/><circle cx="440" cy="111" r="1" opacity="0.80" class="tw" style="animation-delay:3.3s"/><circle cx="176" cy="37" r="1" opacity="0.60"/><circle cx="403" cy="65" r="0.8" opacity="0.54"/><circle cx="134" cy="112" r="0.8" opacity="0.91"/><circle cx="73" cy="68" r="1.2" opacity="0.70"/><circle cx="191" cy="37" r="0.7" opacity="0.57"/><circle cx="219" cy="14" r="1" opacity="0.55"/><circle cx="18" cy="16" r="0.8" opacity="0.56" class="tw" style="animation-delay:2.1s"/><circle cx="430" cy="90" r="0.6" opacity="0.91"/><circle cx="332" cy="33" r="0.8" opacity="0.68"/><circle cx="297" cy="69" r="1.2" opacity="0.41"/><circle cx="58" cy="32" r="1.2" opacity="0.58"/><circle cx="244" cy="53" r="0.7" opacity="0.89"/><circle cx="61" cy="0" r="1" opacity="0.95"/><circle cx="408" cy="63" r="0.5" opacity="0.88"/><circle cx="274" cy="79" r="1.2" opacity="0.92"/><circle cx="387" cy="55" r="1.2" opacity="0.52"/><circle cx="136" cy="95" r="0.5" opacity="0.40"/><circle cx="358" cy="67" r="1.2" opacity="0.95"/><circle cx="66" cy="55" r="1" opacity="0.98"/><circle cx="247" cy="49" r="1" opacity="0.44"/><circle cx="106" cy="94" r="1.5" opacity="0.60" class="tw" style="animation-delay:3.8s"/><circle cx="197" cy="8" r="0.8" opacity="0.43"/><circle cx="387" cy="25" r="1.2" opacity="0.47"/><circle cx="412" cy="114" r="1.2" opacity="0.49"/><circle cx="281" cy="48" r="0.6" opacity="0.73" class="tw" style="animation-delay:0.9s"/><circle cx="304" cy="86" r="0.7" opacity="0.85" class="tw" style="animation-delay:2.3s"/><circle cx="404" cy="15" r="0.8" opacity="0.69" class="tw" style="animation-delay:2.7s"/><circle cx="163" cy="75" r="0.5" opacity="0.74" class="tw" style="animation-delay:1.2s"/><circle cx="312" cy="33" r="1" opacity="0.53"/><circle cx="29" cy="27" r="1.5" opacity="0.71"/><circle cx="62" cy="27" r="0.7" opacity="0.63"/><circle cx="60" cy="2" r="0.7" opacity="0.45" class="tw" style="animation-delay:2.7s"/><circle cx="57" cy="68" r="0.6" opacity="0.68"/><circle cx="443" cy="12" r="1" opacity="0.43" class="tw" style="animation-delay:2.9s"/><circle cx="69" cy="109" r="1.2" opacity="0.85"/><circle cx="39" cy="105" r="0.8" opacity="0.48"/><circle cx="287" cy="41" r="0.6" opacity="0.96"/><circle cx="324" cy="92" r="0.8" opacity="0.79" class="tw" style="animation-delay:3.3s"/><circle cx="370" cy="50" r="1.5" opacity="0.42"/><circle cx="457" cy="25" r="0.6" opacity="0.46"/><circle cx="15" cy="23" r="0.5" opacity="0.96"/><circle cx="304" cy="40" r="0.8" opacity="0.93"/><circle cx="285" cy="49" r="0.8" opacity="0.51"/><circle cx="301" cy="8" r="1.5" opacity="0.93"/><circle cx="70" cy="29" r="0.7" opacity="0.85"/><circle cx="309" cy="4" r="0.5" opacity="0.85"/><circle cx="145" cy="7" r="0.5" opacity="0.68"/><circle cx="435" cy="14" r="1.2" opacity="0.67"/><circle cx="110" cy="114" r="0.5" opacity="0.54" class="tw" style="animation-delay:0.1s"/><circle cx="36" cy="46" r="1.2" opacity="0.59"/><circle cx="215" cy="33" r="1.2" opacity="0.68"/><circle cx="357" cy="20" r="0.6" opacity="0.79"/><circle cx="198" cy="112" r="0.5" opacity="0.67"/><circle cx="313" cy="20" r="0.5" opacity="0.99"/><circle cx="239" cy="40" r="0.5" opacity="0.54"/><circle cx="369" cy="11" r="0.8" opacity="0.43" class="tw" style="animation-delay:1.0s"/><circle cx="183" cy="7" r="0.7" opacity="0.67"/><circle cx="295" cy="101" r="0.6" opacity="0.64" class="tw" style="animation-delay:2.0s"/><circle cx="244" cy="10" r="0.7" opacity="0.45"/><circle cx="453" cy="19" r="0.5" opacity="0.53"/></g><g class="shoot" style="animation-delay:-4s"><line x1="120" y1="26" x2="150" y2="12" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g><path d="M0 124 C100 112 200 118 300 112 C380 108 430 114 460 112 L460 150 L0 150Z" fill="#1c1b38"/><g fill="#100f22"><circle cx="196" cy="118" r="5"/><path d="M200 116 q20-4 44 0 q4 3 0 6 q-24 3-44 0z"/><path d="M244 117 l14-3 l1 3 l-14 3z"/><circle cx="290" cy="116" r="5"/><path d="M286 114 q-20-4 -44 0 q-4 3 0 6 q24 3 44 0z"/></g><g fill="#100f22"><path d="M0 132 q2-8 4 0z"/><path d="M7 132 q2-8 4 0z"/><path d="M14 132 q2-8 4 0z"/><path d="M21 132 q2-8 4 0z"/><path d="M28 132 q2-8 4 0z"/><path d="M35 132 q2-8 4 0z"/><path d="M42 132 q2-8 4 0z"/><path d="M49 132 q2-8 4 0z"/><path d="M56 132 q2-8 4 0z"/><path d="M63 132 q2-8 4 0z"/><path d="M70 132 q2-8 4 0z"/><path d="M77 132 q2-8 4 0z"/><path d="M84 132 q2-8 4 0z"/><path d="M91 132 q2-8 4 0z"/><path d="M98 132 q2-8 4 0z"/><path d="M105 132 q2-8 4 0z"/><path d="M112 132 q2-8 4 0z"/><path d="M119 132 q2-8 4 0z"/><path d="M126 132 q2-8 4 0z"/><path d="M133 132 q2-8 4 0z"/><path d="M140 132 q2-8 4 0z"/><path d="M147 132 q2-8 4 0z"/><path d="M154 132 q2-8 4 0z"/><path d="M161 132 q2-8 4 0z"/><path d="M168 132 q2-8 4 0z"/><path d="M175 132 q2-8 4 0z"/><path d="M182 132 q2-8 4 0z"/><path d="M189 132 q2-8 4 0z"/><path d="M196 132 q2-8 4 0z"/><path d="M203 132 q2-8 4 0z"/><path d="M210 132 q2-8 4 0z"/><path d="M217 132 q2-8 4 0z"/><path d="M224 132 q2-8 4 0z"/><path d="M231 132 q2-8 4 0z"/><path d="M238 132 q2-8 4 0z"/><path d="M245 132 q2-8 4 0z"/><path d="M252 132 q2-8 4 0z"/><path d="M259 132 q2-8 4 0z"/><path d="M266 132 q2-8 4 0z"/><path d="M273 132 q2-8 4 0z"/><path d="M280 132 q2-8 4 0z"/><path d="M287 132 q2-8 4 0z"/><path d="M294 132 q2-8 4 0z"/><path d="M301 132 q2-8 4 0z"/><path d="M308 132 q2-8 4 0z"/><path d="M315 132 q2-8 4 0z"/><path d="M322 132 q2-8 4 0z"/><path d="M329 132 q2-8 4 0z"/><path d="M336 132 q2-8 4 0z"/><path d="M343 132 q2-8 4 0z"/><path d="M350 132 q2-8 4 0z"/><path d="M357 132 q2-8 4 0z"/><path d="M364 132 q2-8 4 0z"/><path d="M371 132 q2-8 4 0z"/><path d="M378 132 q2-8 4 0z"/><path d="M385 132 q2-8 4 0z"/><path d="M392 132 q2-8 4 0z"/><path d="M399 132 q2-8 4 0z"/><path d="M406 132 q2-8 4 0z"/><path d="M413 132 q2-8 4 0z"/><path d="M420 132 q2-8 4 0z"/><path d="M427 132 q2-8 4 0z"/><path d="M434 132 q2-8 4 0z"/><path d="M441 132 q2-8 4 0z"/><path d="M448 132 q2-8 4 0z"/><path d="M455 132 q2-8 4 0z"/></g><g fill="#d8f7a0"><circle class="ff" cx="360" cy="110" r="1.5"/><circle class="ff" style="animation-delay:-5s" cx="96" cy="114" r="1.3"/></g></svg>
+  <p class="goodnight">今夜も、どこかで星がきれいに見えますように。</p>
+  <footer>このサイトのコンテンツ・変換データ・プログラムは <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。元データはそれぞれの提供元の条件に従います。地図は MapLibre GL JS、イラストはこのサイトのオリジナルです。<br>YOKOZE Atlas 2026 ／ 古橋研究室 12月ハッカソン（MORIGAWA 流域 Maps）</footer>
+ </div>
+</aside>
+<div id="map"><div class="maplegend"><div class="maptag" id="maptag"></div><div id="maplegend"></div></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+/* ---------- 天文計算（低精度：SunCalc と同じ式系） ---------- */
+const R=Math.PI/180,E=R*23.4397,LAT=35.99,LNG=139.115;
+const days=t=>t/86400000-0.5+2440588-2451545;
+const ra=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(E)-Math.tan(b)*Math.sin(E),Math.cos(l));
+const dec=(l,b)=>Math.asin(Math.sin(b)*Math.cos(E)+Math.cos(b)*Math.sin(E)*Math.sin(l));
+const sid=d=>R*(280.16+360.9856235*d)+R*LNG;
+function horiz(d,RA,DEC){const H=sid(d)-RA,p=R*LAT;
+ const alt=Math.asin(Math.sin(p)*Math.sin(DEC)+Math.cos(p)*Math.cos(DEC)*Math.cos(H));
+ const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(DEC)*Math.cos(p))+Math.PI;
+ return{alt:alt/R,az:az/R}}
+function sun(d){const M=R*(357.5291+0.98560028*d),C=R*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M)),L=M+C+R*102.9372+Math.PI;return{ra:ra(L,0),dec:dec(L,0)}}
+function moon(d){const L=R*(218.316+13.176396*d),M=R*(134.963+13.064993*d),F=R*(93.272+13.229350*d);
+ const l=L+R*6.289*Math.sin(M),b=R*5.128*Math.sin(F),dist=385001-20905*Math.cos(M);return{ra:ra(l,b),dec:dec(l,b),dist}}
+function moonIllum(d){const s=sun(d),m=moon(d),sd=149598000;
+ const phi=Math.acos(Math.sin(s.dec)*Math.sin(m.dec)+Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra-m.ra));
+ const inc=Math.atan2(sd*Math.sin(phi),m.dist-sd*Math.cos(phi));
+ const ang=Math.atan2(Math.cos(s.dec)*Math.sin(s.ra-m.ra),Math.sin(s.dec)*Math.cos(m.dec)-Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra-m.ra));
+ return{f:(1+Math.cos(inc))/2,phase:0.5+0.5*inc*(ang<0?-1:1)/Math.PI}}
+const SYN=29.530588853,NM0=Date.UTC(2000,0,6,18,14);
+const moonAge=t=>(((t-NM0)/86400000)%SYN+SYN)%SYN;
+const jst=(y,m,d,mins)=>Date.UTC(y,m-1,d,18-9,0)+mins*60000; /* 18:00 JST + mins */
+
+/* ---------- 星と天体（赤経h・赤緯°）---------- */
+const OBJ=[
+ {id:"orion",n:"オリオン座",need:17,s:"冬の代表。三つ星が目印",lines:[[0,2],[2,4],[4,5],[5,6],[6,3],[3,1],[1,0]],p:[[5.92,7.4],[5.42,6.35],[5.53,-0.3],[5.24,-8.2],[5.60,-1.2],[5.68,-1.94],[5.80,-9.67]]},
+ {id:"wtri",n:"冬の大三角",need:16.5,s:"ベテルギウス・シリウス・プロキオン",lines:[[0,1],[1,2],[2,0]],p:[[5.92,7.4],[6.75,-16.72],[7.65,5.22]]},
+ {id:"subaru",n:"すばる",need:18,s:"小さな星の集まり",cluster:1,p:[[3.79,24.1]]},
+ {id:"m42",n:"オリオン大星雲",need:19.5,s:"三つ星の下のぼんやりした光",neb:1,p:[[5.59,-5.39]]},
+ {id:"cas",n:"カシオペヤ座",need:17.5,s:"北の空のW字",lines:[[0,1],[1,2],[2,3],[3,4]],p:[[0.15,59.15],[0.675,56.5],[0.945,60.7],[1.43,60.2],[1.9,63.67]]},
+ {id:"andro",n:"アンドロメダ銀河",need:20,s:"250万光年先の銀河",gal:1,p:[[0.71,41.27]]},
+ {id:"dipper",n:"北斗七星",need:17,s:"ひしゃくの形。春に高い",lines:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]],p:[[11.06,61.75],[11.03,56.38],[11.9,53.7],[12.26,57.03],[12.9,55.96],[13.4,54.93],[13.79,49.3]]},
+ {id:"stri",n:"夏の大三角",need:17,s:"ベガ・アルタイル・デネブ",lines:[[0,1],[1,2],[2,0]],p:[[18.62,38.78],[19.85,8.87],[20.69,45.28]]},
+ {id:"sco",n:"さそり座",need:17.5,s:"赤いアンタレスが心臓",lines:[[1,0],[2,1],[0,6],[6,3],[3,4],[4,5]],p:[[16.49,-26.43],[16.0,-22.6],[16.09,-19.8],[16.84,-34.3],[17.56,-37.1],[17.62,-43],[16.6,-28.2]]},
+ {id:"mws",n:"夏の天の川",need:20.2,s:"いて座の方向が一番濃い",mw:1,p:[[17.8,-29],[19.5,0],[20.6,30]]},
+ {id:"mww",n:"冬の天の川",need:20.4,s:"淡いけれど、暗い空なら",mw:1,p:[[5.8,25],[6.8,0],[7.5,-20]]},
+ {id:"spica",n:"春の大曲線",need:17,s:"アークトゥルスからスピカへ",lines:[[0,1],[1,2]],p:[[13.79,49.3],[14.26,19.2],[13.42,-11.2]]}
+];
+/* 空の暗さの色（青いほど暗い空、暖色ほど街明かり） */
+const RAMP=[[0,"#f6c58e","18未満：明るい空。明るい星だけ"],[18,"#efa9bf","18〜19：住宅地。星座の形がはっきり"],[19,"#c9a2e6","19〜19.8：郊外。天の川はかすか"],[19.8,"#9aa4f2","19.8〜20：天の川が見え始める"],[20,"#6f80e6","20〜20.25：天の川が見える"],[20.25,"#4d5fcf","20.25〜20.5：天の川がよく見える"],[20.5,"#3445ae","20.5以上：山あいの暗い空"]];
+const colorOf=m=>{let c=RAMP[0][1];for(const r of RAMP)if(m>=r[0])c=r[1];return c};
+const stepExpr=v=>["step",v,RAMP[0][1],...RAMP.slice(1).flatMap(r=>[r[0],r[1]])];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const hm=mins=>{const t=(18*60+mins)%1440;return pad(Math.floor(t/60))+":"+pad(t%60)};
+const fmt=n=>Math.round(n).toLocaleString("ja-JP");
+
+/* ---------- 状態 ---------- */
+const S={spots:[],sel:"shomaru",night:null,tab:"tonight"};
+const now=new Date();
+$("date").value=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+
+function computeNight(){
+ const [y,m,d]=$("date").value.split("-").map(Number);
+ const steps=[];for(let k=0;k<=60;k++){const t=jst(y,m,d,k*10),dd=days(t),s=sun(dd),mo=moon(dd);
+  steps.push({k,t,sun:horiz(dd,s.ra,s.dec).alt,moon:horiz(dd,mo.ra,mo.dec)})}
+ const mid=jst(y,m,d,180),il=moonIllum(days(mid));
+ return{y,m,d,steps,illum:il.f,phase:il.phase,age:moonAge(mid)}}
+function skyPenalty(st,illum){
+ const tw=Math.max(0,Math.min(1,(st.sun+18)/12))*4.5;
+ const mp=st.moon.alt>0?Math.pow(illum,1.4)*2.8*(0.45+0.55*Math.sin(st.moon.alt*R)):0;
+ return tw+mp}
+const eff=(base,pen)=>Math.max(15.5,base-pen);
+
+/* ---------- イラスト ---------- */
+function moonPath(phase,r){const waxing=phase<0.5,f=(1-Math.cos(phase*2*Math.PI))/2,x=r*(1-2*f)*(waxing?1:-1);
+ const so=waxing?1:0,si=(waxing?(f<.5?0:1):(f<.5?1:0));
+ return `M0 ${-r} A${r} ${r} 0 0 ${so} 0 ${r} A${Math.abs(x)} ${r} 0 0 ${si} 0 ${-r}Z`}
+function drawMoon(el,phase,r,glow){
+ el.innerHTML=`${glow?`<circle r="${r*1.5}" fill="#f4e7a8" opacity=".08"/>`:""}<circle r="${r}" fill="#3b3a5c"/><path d="${moonPath(phase,r)}" fill="#f4e7a8"/><g fill="#d8c98a" opacity=".5"><circle cx="${-r*.3}" cy="${-r*.25}" r="${r*.13}"/><circle cx="${r*.25}" cy="${r*.3}" r="${r*.1}"/><circle cx="${r*.1}" cy="${-r*.45}" r="${r*.06}"/></g>`}
+const phaseName=a=>a<1.5||a>28.3?"新月":a<6.4?"三日月のころ":a<8.9?"上弦の月":a<13.8?"十日夜〜十三夜":a<15.8?"満月":a<21?"十六夜〜寝待月":a<23.6?"下弦の月":"有明月";
+{const g=$("herostars");let h="";for(let i=0;i<70;i++){const x=(i*97+13)%500,y=(i*53)%180+4,r=(i%6?0.7:1.4);h+=`<circle cx="${x}" cy="${y}" r="${r}" ${i%4?"":`class="tw" style="animation-delay:${(i%9)*.5}s"`} opacity="${(.35+(i%3)*.22).toFixed(2)}"/>`}g.innerHTML=h;
+ let f="";[[60,262],[120,250],[180,268],[330,256],[262,272],[430,262],[96,276],[372,270]].forEach(([x,y],i)=>{f+=`<g class="ff" style="animation-delay:${i*1.1}s;transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="7" fill="url(#fg)"/><circle cx="${x}" cy="${y}" r="1.2" fill="#f4ffd0"/></g>`});$("flies").innerHTML=f}
+
+/* 星見スポットの小さな風景イラスト */
+function vignette(p){const sky=`<rect width="84" height="56" fill="#1b1f3a"/><g fill="#fff" opacity=".8"><circle cx="12" cy="10" r=".9"/><circle cx="30" cy="6" r=".7"/><circle cx="58" cy="12" r="1"/><circle cx="72" cy="7" r=".7"/><circle cx="46" cy="18" r=".6"/></g>`;
+ const t=p.env_type,id=p.id;let g="";
+ if(id==="bukosan")g=`<path d="M0 56 L22 30 L32 24 L36 26 L42 20 L48 24 L60 34 L84 46 L84 56Z" fill="#34335a"/><path d="M32 24 L36 26 L42 20 L48 24" stroke="#6a6292" fill="none"/>`;
+ else if(t==="森林・山地")g=`<path d="M0 56 L0 40 C20 30 36 26 50 32 C64 38 74 34 84 30 L84 56Z" fill="#2f2e52"/><g fill="#22213f"><path d="M14 48 l8-16 8 16z"/><path d="M28 50 l6-12 6 12z"/><path d="M60 46 l7-14 7 14z"/></g>`;
+ else if(t==="自然公園")g=`<path d="M0 56 L0 38 C24 30 52 30 84 38 L84 56Z" fill="#2f2e52"/><g fill="#f6c58e" opacity=".55"><circle cx="20" cy="50" r=".9"/><circle cx="34" cy="52" r=".8"/><circle cx="50" cy="50" r="1"/><circle cx="66" cy="52" r=".8"/></g><path d="M40 38 v-8 M36 34 h8" stroke="#6a6292"/>`;
+ else if(t==="農地"||t==="農地・集落")g=`<path d="M0 56 L0 34 C30 28 54 30 84 26 L84 56Z" fill="#2f2e52"/><g stroke="#4a4878" fill="none"><path d="M0 42 C30 37 54 38 84 34"/><path d="M0 49 C30 44 54 45 84 41"/></g><rect x="58" y="22" width="10" height="7" fill="#1b1a33"/><rect x="61" y="24" width="3" height="3" fill="#f6c58e"/>`;
+ else g=`<path d="M0 56 L0 40 L84 40 L84 56Z" fill="#2a2948"/><g fill="#1b1a33"><rect x="8" y="26" width="12" height="14"/><rect x="24" y="20" width="10" height="20"/><rect x="40" y="28" width="16" height="12"/><rect x="60" y="22" width="12" height="18"/></g><g fill="#f6c58e"><rect x="11" y="30" width="2" height="2"/><rect x="27" y="24" width="2" height="2"/><rect x="27" y="30" width="2" height="2"/><rect x="44" y="32" width="2" height="2"/><rect x="63" y="26" width="2" height="2"/><rect x="67" y="32" width="2" height="2"/></g>`;
+ return `<svg viewBox="0 0 84 56" aria-hidden="true">${sky}${g}</svg>`}
+
+/* ---------- 星図 ---------- */
+const CX=200,CY=200,RR=180;
+const proj=(alt,az)=>{const r=(90-alt)/90*RR;return[CX-r*Math.sin(az*R),CY-r*Math.cos(az*R)]};
+function drawChart(st,night,e){
+ const dd=days(st.t);
+ let h=`<defs><radialGradient id="cg"><stop offset="0" stop-color="#20264b"/><stop offset="1" stop-color="#141731"/></radialGradient></defs>
+ <circle cx="${CX}" cy="${CY}" r="${RR}" fill="url(#cg)" stroke="#3a4170"/>
+ <circle cx="${CX}" cy="${CY}" r="${RR*2/3}" fill="none" stroke="#2c3256" stroke-dasharray="2 5"/>
+ <circle cx="${CX}" cy="${CY}" r="${RR/3}" fill="none" stroke="#2c3256" stroke-dasharray="2 5"/>`;
+ for(let i=0;i<240;i++){const rh=(i*0.618034*24)%24,dg=Math.asin(((i*0.7548776)%1)*2-1)/R,p=horiz(dd,rh*15*R,dg*R);
+  if(p.alt<3)continue;const mag=(i%7)/7;if(e<17+mag*3.6)continue;const [x,y]=proj(p.alt,p.az);h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.1-mag*.6).toFixed(2)}" fill="#fff" opacity="${(.75-mag*.4).toFixed(2)}"/>`}
+ const vis=[];
+ for(const o of OBJ){const ps=o.p.map(([hh,dg])=>horiz(dd,hh*15*R,dg*R)),up=ps.some(p=>p.alt>12),ok=up&&e>=o.need;vis.push({o,up,ok,alt:Math.max(...ps.map(p=>p.alt))});
+  if(!ps.some(p=>p.alt>0))continue;
+  const xy=ps.map(p=>proj(Math.max(p.alt,-2),p.az)),op=ok?1:.25;
+  if(o.mw)h+=`<path d="M${xy.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join(" L")}" stroke="#cfd6ff" stroke-opacity="${ok?.2:.05}" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if(o.lines){for(const [a,b] of o.lines)h+=`<line x1="${xy[a][0].toFixed(1)}" y1="${xy[a][1].toFixed(1)}" x2="${xy[b][0].toFixed(1)}" y2="${xy[b][1].toFixed(1)}" stroke="#9fd8cb" stroke-opacity="${.55*op}" stroke-width="1.2"/>`;
+   for(const q of xy)h+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.6" fill="#fff" opacity="${op}"/>`}
+  else if(o.cluster){const [x,y]=xy[0];for(const [dx,dy] of [[0,0],[5,-3],[-4,-4],[3,4],[-5,2],[8,1]])h+=`<circle cx="${x+dx}" cy="${y+dy}" r="1.4" fill="#dfe8ff" opacity="${op}"/>`}
+  else if(o.gal){const [x,y]=xy[0];h+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="3.4" transform="rotate(-35 ${x} ${y})" fill="#e3aab8" opacity="${.7*op}"/>`}
+  else if(o.neb){const [x,y]=xy[0];h+=`<circle cx="${x}" cy="${y}" r="5" fill="#e3aab8" opacity="${.55*op}"/>`}
+  const c=xy.reduce((a,q)=>[a[0]+q[0]/xy.length,a[1]+q[1]/xy.length],[0,0]);
+  if(ok)h+=`<text x="${c[0].toFixed(0)}" y="${(c[1]-10).toFixed(0)}" fill="#efeaf6" font-size="12" text-anchor="middle" font-family="Zen Maru Gothic">${o.n}</text>`}
+ if(st.moon.alt>0){const [x,y]=proj(st.moon.alt,st.moon.az);h+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" id="cm"></g>`}
+ h+=`<g font-size="14" fill="#b6b1cd" font-family="Zen Maru Gothic" text-anchor="middle"><text x="${CX}" y="${CY-RR+18}">北</text><text x="${CX}" y="${CY+RR-8}">南</text><text x="${CX-RR+16}" y="${CY+5}">東</text><text x="${CX+RR-16}" y="${CY+5}">西</text></g>`;
+ if(st.sun>-6)h+=`<text x="${CX}" y="${CY+5}" text-anchor="middle" fill="#f6c58e" font-size="15" font-family="Zen Maru Gothic">まだ空が明るい時間です</text>`;
+ $("chart").innerHTML=h;
+ const cm=$("cm");if(cm)drawMoon(cm,night.phase,10,true);
+ return vis}
+function icon(o){
+ const bg=`<rect width="52" height="52" rx="14" fill="#1b1f3a"/>`;
+ if(o.mw)return`<svg viewBox="0 0 52 52">${bg}<path d="M12 40 C20 32 30 24 40 12" stroke="#cfd6ff" stroke-opacity=".35" stroke-width="12" fill="none" stroke-linecap="round"/><g fill="#fff"><circle cx="14" cy="34" r="1"/><circle cx="26" cy="24" r="1.3"/><circle cx="38" cy="14" r="1"/><circle cx="22" cy="30" r=".7"/><circle cx="33" cy="20" r=".7"/></g></svg>`;
+ if(o.cluster)return`<svg viewBox="0 0 52 52">${bg}<g fill="#dfe8ff"><circle cx="24" cy="26" r="2.4"/><circle cx="32" cy="21" r="2"/><circle cx="18" cy="20" r="1.8"/><circle cx="29" cy="31" r="1.7"/><circle cx="16" cy="29" r="1.5"/><circle cx="37" cy="27" r="1.6"/></g></svg>`;
+ if(o.gal)return`<svg viewBox="0 0 52 52">${bg}<ellipse cx="26" cy="26" rx="17" ry="6" transform="rotate(-30 26 26)" fill="#e3aab8" opacity=".5"/><ellipse cx="26" cy="26" rx="7" ry="3" transform="rotate(-30 26 26)" fill="#f7dce3"/></svg>`;
+ if(o.neb)return`<svg viewBox="0 0 52 52">${bg}<circle cx="26" cy="29" r="12" fill="#e3aab8" opacity=".25"/><circle cx="26" cy="29" r="6" fill="#e3aab8" opacity=".5"/><g fill="#fff"><circle cx="22" cy="13" r="1.5"/><circle cx="26" cy="12" r="1.5"/><circle cx="30" cy="11" r="1.5"/></g></svg>`;
+ const pts=o.p.map(([hh,d])=>[-hh*15*Math.cos(d*R),-d]);
+ const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),hgt=Math.max(...ys)-Math.min(...ys),sc=34/Math.max(w,hgt,1);
+ const P=pts.map(q=>[26+(q[0]-(Math.max(...xs)+Math.min(...xs))/2)*sc,26+(q[1]-(Math.max(...ys)+Math.min(...ys))/2)*sc]);
+ return`<svg viewBox="0 0 52 52">${bg}${o.lines.map(([a,b])=>`<line x1="${P[a][0].toFixed(1)}" y1="${P[a][1].toFixed(1)}" x2="${P[b][0].toFixed(1)}" y2="${P[b][1].toFixed(1)}" stroke="#9fd8cb" stroke-opacity=".6"/>`).join("")}${P.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="1.8" fill="#fff"/>`).join("")}</svg>`}
+
+/* ---------- 今夜の空 ---------- */
+let mapApi=null;
+function update(){
+ if(!S.spots.length)return;
+ const night=S.night=computeNight(),k=+$("time").value/10,st=night.steps[k],pen=skyPenalty(st,night.illum);
+ S.pen=pen;
+ $("timeval").textContent=hm(k*10);
+ drawMoon($("moonsvg"),night.phase,40,true);drawMoon($("heromoon"),night.phase,26,false);
+ $("moonname").textContent=phaseName(night.age);
+ const up=night.steps.filter(s=>s.moon.alt>0);
+ const rise=night.steps.find((s,i)=>i&&s.moon.alt>0&&night.steps[i-1].moon.alt<=0),set=night.steps.find((s,i)=>i&&s.moon.alt<=0&&night.steps[i-1].moon.alt>0);
+ $("moondetail").innerHTML=`月齢 <b>${night.age.toFixed(1)}</b>・明るさ <b>${Math.round(night.illum*100)}%</b><br>${set?`月の入り <b>${hm(set.k*10)}</b>ごろ　`:""}${rise?`月の出 <b>${hm(rise.k*10)}</b>ごろ`:""}${!set&&!rise?(up.length?"一晩じゅう月が出ています":"18時〜翌4時は月が出ていません"):""}`;
+ let tl="";night.steps.forEach((s,i)=>{if(i===60)return;const w=100/60;let c="#0d0f1f";
+  if(s.sun>-18)c="#5a5a92";if(s.sun>-6)c="#857aa8";if(s.sun<=-18&&s.moon.alt>0)c=`rgba(201,189,134,${(.25+.6*night.illum).toFixed(2)})`;
+  tl+=`<i style="left:${i*w}%;width:${w+.1}%;background:${c}"></i>`});
+ tl+=`<i class="now" style="left:${k/60*100}%"></i>`;$("tl").innerHTML=tl;
+ const sp=S.spots.find(f=>f.properties.id===S.sel)||S.spots[0],base=sp.properties.sky_mag;
+ let best=null;night.steps.forEach(s=>{if(s.k>54)return;const v=eff(base,skyPenalty(s,night.illum));if(!best||v>best.v+0.05)best={s,v}});
+ const dateTxt=`${night.y}年${night.m}月${night.d}日`,spn=esc(sp.properties.name.replace(/（.*）/,""));
+ let adv;
+ if(night.illum>0.85&&up.length>40)adv=`${dateTxt}は満月に近く、一晩じゅう月が明るい夜です。月の光の中で、明るい星座をゆっくり探す夜に。天の川は新月のころがおすすめです。`;
+ else if(best.v>=20)adv=`${dateTxt}のおすすめは <b>${hm(best.s.k*10)}</b>ごろ。${set&&set.k<=best.s.k?"月が沈んだあと、":""}${spn}では天の川まで見えそうです。`;
+ else adv=`${dateTxt}のおすすめは <b>${hm(best.s.k*10)}</b>ごろ。${spn}では明るい星座がよく見えます。`;
+ $("advice").innerHTML=adv;
+ $("spotname").textContent=sp.properties.name;
+ const vis=drawChart(st,night,eff(base,pen));
+ vis.sort((a,b)=>(b.ok-a.ok)||(b.alt-a.alt));
+ $("objs").innerHTML=vis.filter(v=>v.up).slice(0,8).map(v=>`<div class="obj ${v.ok?"":"off"}">${icon(v.o)}<div><b>${esc(v.o.n)}</b><small>${v.ok?esc(v.o.s):"この空の明るさでは見えにくい"}</small></div></div>`).join("")||`<p>この時刻に高く昇っている星座はありません。</p>`;
+ const rows=S.spots.map(f=>({f,v:eff(f.properties.sky_mag,pen)})).sort((a,b)=>b.v-a.v||b.f.properties.sky_mag-a.f.properties.sky_mag);
+ $("spots").innerHTML=rows.map(r=>{const p=r.f.properties,c=colorOf(r.v);return`<button class="spot" data-id="${esc(p.id)}" aria-pressed="${p.id===S.sel}">${vignette(p)}<span><b>${esc(p.name)}</b><small>${esc(p.municipality)}・${esc(p.note)}</small></span><span class="v" style="color:${c}">${r.v.toFixed(1)}<small>${r.v>=20?"天の川":r.v>=18?"星座":"明るい星"}</small></span></button>`}).join("");
+ updateTag();
+ if(mapApi)mapApi.refresh(rows);
+}
+function updateTag(){
+ const n=S.night;if(!n)return;
+ if(S.tab==="sky"){$("maptag").innerHTML=S.vmode==="veg"?`<b>植生自然度</b>（環境省 環境ジオポータル 現存植生図2024）`:`<b>星空の暗さ</b>（現存植生図2024から推定）`;}
+ else if(S.tab==="cal"&&calYM){$("maptag").innerHTML=`<b>${calYM[0]}年${calYM[1]}月</b>の星見カレンダー`;}
+ else $("maptag").innerHTML=`${n.y}年${n.m}月${n.d}日 <b>${hm(+$("time").value)}</b>　${esc(phaseName(n.age))}`;
+}
+
+const setDate=d=>{$("date").value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;update()};
+const shiftDay=n=>{const d=new Date($("date").value+"T12:00:00");d.setDate(d.getDate()+n);setDate(d)};
+$("date").addEventListener("change",update);$("time").addEventListener("input",update);
+$("prev").addEventListener("click",()=>shiftDay(-1));$("next").addEventListener("click",()=>shiftDay(1));
+$("today").addEventListener("click",()=>setDate(new Date()));
+$("newmoon").addEventListener("click",()=>{const a=moonAge(+new Date($("date").value+"T21:00:00+09:00"));let n=Math.round(SYN-a);if(n<1)n+=30;shiftDay(n)});
+const select=id=>{S.sel=id;update();if(S.tab==="cal"){renderCal();renderBest()}if(mapApi)mapApi.fly(id)};
+$("spots").addEventListener("click",e=>{const b=e.target.closest(".spot");if(b)select(b.dataset.id)});
+
+/* ---------- タブ ---------- */
+const tabs=["tonight","sky","cal","data"];
+function setTab(t){S.tab=t;tabs.forEach(x=>{$("tab-"+x).setAttribute("aria-selected",x===t);$("p-"+x).hidden=x!==t});
+ if(t==="cal"){const [y,m]=$("date").value.split("-").map(Number);calYM=[y,m];renderCal();renderBest()}
+ updateTag();updateLegend();if(mapApi)mapApi.mode();
+ if(location.hash.slice(1)!==t)history.replaceState(null,"","#"+t)}
+tabs.forEach(t=>$("tab-"+t).addEventListener("click",()=>setTab(t)));
+document.querySelector(".tabs").addEventListener("keydown",e=>{const i=tabs.indexOf(S.tab);
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const n=tabs[(i+(e.key==="ArrowRight"?1:3))%4];setTab(n);$("tab-"+n).focus()}});
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(tabs.includes(h)&&h!==S.tab)setTab(h)});
+
+/* ---------- 星見カレンダー ---------- */
+const DOW=["日","月","火","水","木","金","土"];
+const nightStats=(y,m,d,base)=>{let dark=0,mw=0;for(let k=0;k<60;k++){const t=jst(y,m,d,k*10),dd=days(t),so=sun(dd),mo=moon(dd);
+  const sa=horiz(dd,so.ra,so.dec).alt,ma=horiz(dd,mo.ra,mo.dec).alt;
+  if(sa<-18&&ma<0){dark++;}}
+ const il=moonIllum(days(jst(y,m,d,180)));return{dark:dark/6,illum:il.f,phase:il.phase,age:moonAge(jst(y,m,d,180))}};
+let calYM=null;
+function moonMini(phase){return`<svg viewBox="-12 -12 24 24"><circle r="9" fill="#3b3a5c"/><path d="${moonPath(phase,9)}" fill="#f4e7a8"/></svg>`}
+function renderCal(){
+ if(!S.spots.length)return;
+ const [y,m]=calYM,sp=S.spots.find(f=>f.properties.id===S.sel)||S.spots[0],base=sp.properties.sky_mag,good=base>=20;
+ $("mname").textContent=`${y}年${m}月`;$("calspot").textContent=sp.properties.name;
+ const first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate(),sel=$("date").value;
+ let h=DOW.map((d,i)=>`<div class="dow ${i?"":"su"}">${d}</div>`).join("")+"<div class=\"day blank\"></div>".repeat(first);
+ let cnt=0,bestD=null;
+ for(let d=1;d<=n;d++){const st=nightStats(y,m,d,base),chance=good&&st.dark>=4;if(chance)cnt++;if(!bestD||st.dark>bestD.dark)bestD={d,...st};
+  const iso=`${y}-${pad(m)}-${pad(d)}`;
+  h+=`<button class="day ${chance?"mw":""} ${iso===sel?"sel":""}" data-d="${iso}" aria-label="${m}月${d}日 月のない暗い時間 ${st.dark.toFixed(1)}時間${chance?"、天の川をねらえる夜":""}"><span class="dn">${d}</span>${moonMini(st.phase)}<span class="hb"><i style="width:${st.dark/10*100}%"></i></span></button>`}
+ $("cal").innerHTML=h;
+ const spn=esc(sp.properties.name.replace(/（.*）/,""));
+ $("calfind").innerHTML=good?`${m}月、${spn}で天の川をねらえる夜は <em>${cnt}日</em>。いちばん長く暗いのは <em>${bestD.d}日</em>（${bestD.dark.toFixed(1)}時間）。`:`${spn}は街明かりがあるので、天の川は難しい場所です。月のない夜は星座がくっきり見えます。`;
+ updateTag()}
+function renderBest(){
+ if(!S.spots.length)return;
+ const sp=S.spots.find(f=>f.properties.id===S.sel)||S.spots[0],t0=new Date($("date").value+"T12:00:00"),out=[];
+ for(let i=0;i<60&&out.length<5;i++){const d=new Date(t0);d.setDate(d.getDate()+i);const y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate(),st=nightStats(y,m,dd,sp.properties.sky_mag);
+  if(st.dark>=6)out.push({y,m,dd,dw:DOW[d.getDay()],...st})}
+ $("best").innerHTML=out.map(o=>`<button data-d="${o.y}-${pad(o.m)}-${pad(o.dd)}">${moonMini(o.phase)}<span><b>${o.m}月${o.dd}日（${o.dw}）</b><small>${esc(phaseName(o.age))}・月のない暗い時間</small></span><span class="h">${o.dark.toFixed(1)}h</span></button>`).join("")||`<p>この先60日に、6時間以上暗い夜は見つかりませんでした。</p>`}
+const goDay=e=>{const b=e.target.closest("[data-d]");if(!b)return;$("date").value=b.dataset.d;setTab("tonight");update();$("p-tonight").scrollIntoView({behavior:"smooth"})};
+$("cal").addEventListener("click",goDay);$("best").addEventListener("click",goDay);
+const shiftMonth=n=>{let [y,m]=calYM;m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}calYM=[y,m];renderCal()};
+$("mprev").addEventListener("click",()=>shiftMonth(-1));$("mnext").addEventListener("click",()=>shiftMonth(1));
+const VEGMAP=[["工場地帯","工業地域",18.06],["市街地","商業地域",18.33],["緑の多い住宅地","住宅地域",19.16],["造成地・公園・墓地など","その他",20.01],["水田・畑・樹園地","農業地域",20.25],["草原・開放水域","自然公園等",20.38],["植林地・二次林・自然林など","森林山間地",20.60]];
+$("maptable").innerHTML=VEGMAP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2].toFixed(2)}</td></tr>`).join("");
+
+/* ---------- 暗い空の地図 ---------- */
+const NATC={1:"#f6c58e",2:"#e7c97a",3:"#cdbf72",4:"#a9c98a",5:"#8fc49a",6:"#5f9f8c",7:"#4f8fa0",8:"#3f7fa8",9:"#3367b0",10:"#5b7fd0",98:"#8a86a6",99:"#6fa8d8"};
+S.vmode="sky";
+function renderSky(sm){
+ const p=Math.round(sm.milkyway_ha/sm.watershed_ha*100);
+ $("skyfind").innerHTML=`横瀬川流域の <em>${p}%</em>（${fmt(sm.milkyway_ha)} ha）は、天の川が見える暗さの空。森が深いほど、星は近くなる。`;
+ $("s-mw").textContent=fmt(sm.milkyway_ha)+" ha";$("s-mwp").textContent=`流域 ${fmt(sm.watershed_ha)} ha の ${p}%`;$("s-mean").textContent=sm.mean_mag.toFixed(2);
+ const ns=sm.naturalness.filter(n=>n.ha>=20).sort((a,b)=>a.nat-b.nat);
+ $("nbars").innerHTML=ns.map(n=>`<div class="nb"><span>${esc(n.name)}</span><span class="t"><i style="width:${Math.max(4,(n.mean_mag-19)/1.6*100)}%;background:${colorOf(n.mean_mag)}"></i></span><b>${n.mean_mag.toFixed(2)}</b></div>`).join("");
+ const B=[["20.5以上","#3445ae"],["20〜20.5","#6f80e6"],["19.5〜20","#c9a2e6"],["19.5未満","#efa9bf"]],T=sm.watershed_ha;
+ $("sstack").innerHTML=`<div class="lbl" style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>流域の空の暗さの内訳</span><span>${fmt(T)} ha</span></div><div class="bar" style="display:flex;height:26px;border-radius:9px;overflow:hidden">${B.map(([k,c])=>`<i style="display:block;width:${sm.bands_ha[k]/T*100}%;background:${c}"></i>`).join("")}</div><div class="key">${B.map(([k,c])=>`<span style="--c:${c}">${k}（${fmt(sm.bands_ha[k])} ha）</span>`).join("")}</div>`}
+const setV=m=>{S.vmode=m;$("m-sky").setAttribute("aria-pressed",m==="sky");$("m-veg").setAttribute("aria-pressed",m==="veg");if(mapApi)mapApi.mode();updateLegend()};
+$("m-sky").addEventListener("click",()=>setV("sky"));updateLegend();$("m-veg").addEventListener("click",()=>setV("veg"));
+function updateLegend(){
+ if(S.tab==="sky"&&S.vmode==="veg"){const L=[[1,"市街地等"],[2,"農耕地"],[4,"草原"],[6,"植林地"],[7,"二次林"],[9,"自然林"]];
+  $("maplegend").innerHTML=`植生自然度（環境省 現存植生図2024）<div style="display:grid;grid-template-columns:repeat(2,auto);gap:2px 12px;margin-top:4px">${L.map(([n,t])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${NATC[n]};margin-right:5px"></i>${t}</span>`).join("")}</div><div class="sym"><span><i class="ws"></i>横瀬川流域</span><span><i class="rd"></i>国道・県道</span><span><i class="rv"></i>川</span><span><i class="ct"></i>等高線 50m</span></div>`}
+ else $("maplegend").innerHTML=`${S.tab==="tonight"?"この時刻の":""}空の暗さ（等級／平方秒角）<div class="ramp">${RAMP.map(r=>`<i style="background:${r[1]}"></i>`).join("")}</div><div class="rl"><span>明るい</span><span>20</span><span>暗い</span></div><div class="sym"><span><i class="ws"></i>横瀬川流域</span><span><i class="rd"></i>国道・県道</span><span><i class="rv"></i>川</span><span><i class="ct"></i>等高線 50m</span></div>`}
+
+/* ---------- データ読み込み ---------- */
+/* GitHub Pages では .geojson、プレビュー環境では同じ中身の .json を読む */
+const get=u=>fetch(u).then(r=>r.ok?r.json():Promise.reject()).catch(()=>fetch(u.replace(/\.geojson$/,".json")).then(r=>r.json()));
+const spotsP=get("data/star_spots.geojson").then(g=>{S.spots=g.features;update();if(S.tab==="cal"){renderCal();renderBest()}return g});
+get("data/sky_summary.json").then(renderSky);
+{const h=location.hash.slice(1);if(tabs.includes(h))setTab(h)}
+
+/* ---------- 地図 ---------- */
+/* 背景はすべてリポジトリ内のデータ（地理院タイルの標高・ベクトルタイルを加工したもの）で描く */
+const LABEL_RANK={town:1,peak:2,pass:3,station:4,lake:5,river:6,park:7,facility:7,place:8};
+const LABEL_MINZ={town:9,peak:10.3,pass:11,station:11.4,lake:11,river:11.8,park:12.2,facility:12.2,place:12.8};
+if(window.maplibregl){
+ const abs=u=>location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,"")+u;
+ const map=new maplibregl.Map({container:"map",attributionControl:false,maxPitch:70,
+  bounds:[[139.05,35.94],[139.22,36.07]],fitBoundsOptions:{padding:30},
+  style:{version:8,
+   sources:{dem:{type:"raster-dem",tiles:[abs("data/terrain/{z}/{x}/{y}.png")],tileSize:256,encoding:"terrarium",minzoom:9,maxzoom:13,bounds:[139.03,35.92,139.24,36.08]}},
+   sky:{"sky-color":"#0a0c22","horizon-color":"#30336a","fog-color":"#12142e","sky-horizon-blend":.6,"horizon-fog-blend":.7,"fog-ground-blend":.85,"atmosphere-blend":0},
+   layers:[{id:"bg",type:"background",paint:{"background-color":"#0f1130"}}]}});
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
+ map.addControl(new maplibregl.ScaleControl(),"bottom-right");
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"環境省 環境ジオポータル 現存植生図2024 | 環境省 星空観察 | 国土数値情報（流域界） | 地理院タイル（標高タイル・ベクトルタイル）を加工"}));
+ /* 3D 切り替えボタン */
+ class Tilt{onAdd(m){const d=document.createElement("div");d.className="maplibregl-ctrl maplibregl-ctrl-group";
+   d.innerHTML=`<button type="button" class="tilt" aria-pressed="false" title="地形を立体で見る">3D</button>`;
+   const b=d.firstChild;b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);
+    if(on){m.setTerrain({source:"dem",exaggeration:1.5});m.easeTo({pitch:58,bearing:-18,duration:1400})}
+    else{m.easeTo({pitch:0,bearing:0,duration:900});setTimeout(()=>m.setTerrain(null),900)}};
+   this.b=b;return d}onRemove(){}}
+ const tilt=new Tilt();map.addControl(tilt,"top-right");
+
+ const markers={},labels=[];
+ const place=()=>{ /* 文字の重なりをなくす：優先度の高い順に置いて、ぶつかるものは隠す */
+  const W=map.getCanvas().clientWidth,H=map.getCanvas().clientHeight,z=map.getZoom(),boxes=[];
+  const hit=b=>b[0]<0||b[1]<0||b[2]>W||b[3]>H||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  /* 凡例とボタンの下には文字を置かない */
+  const mr=map.getContainer().getBoundingClientRect();
+  document.querySelectorAll("#map .maplegend,#map .maplibregl-ctrl-top-right,#map .maplibregl-ctrl-bottom-right").forEach(e=>{const r=e.getBoundingClientRect();if(r.width)boxes.push([r.left-mr.left-4,r.top-mr.top-4,r.right-mr.left+4,r.bottom-mr.top+4])});
+  const spots=Object.values(markers).map(o=>({...o,p:map.project(o.ll)}));
+  /* 星の印は必ず出す */
+  spots.forEach(o=>boxes.push([o.p.x-9,o.p.y-9,o.p.x+9,o.p.y+9]));
+  spots.sort((a,b)=>(b.id===S.sel)-(a.id===S.sel)||b.v-a.v);
+  for(const o of spots){if(!o.w){o.w=o.lab.offsetWidth;o.h=o.lab.offsetHeight}
+   const {x,y}=o.p,w=o.w,h=o.h,c=[["r",[x+11,y-h/2,x+11+w,y+h/2]],["l",[x-11-w,y-h/2,x-11,y+h/2]],["t",[x-w/2,y-12-h,x+w/2,y-12]],["b",[x-w/2,y+12,x+w/2,y+12+h]]];
+   const ok=c.find(([,b])=>!hit(b));
+   o.el.dataset.pos=ok?ok[0]:"r";o.lab.classList.toggle("hide",!ok);if(ok){boxes.push(ok[1]);markers[o.id].pos=ok[0]}}
+  for(const l of labels){
+   if(z<LABEL_MINZ[l.kind]){l.el.classList.add("hide");continue}
+   const p=map.project(l.ll);if(!l.w){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight}
+   const b=[p.x-l.w/2-2,p.y-l.h/2-1,p.x+l.w/2+2,p.y+l.h/2+1];
+   const ok=!hit(b);l.el.classList.toggle("hide",!ok);if(ok)boxes.push(b)}};
+ let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;place()})};
+
+ map.on("load",async()=>{
+  document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+  const [ws,sur,spots,sky,veg,ct,rd,rl,rv,wa,lb]=await Promise.all([get("data/yokoze_watershed.geojson"),get("data/surrounding_watersheds.geojson"),spotsP,get("data/sky_estimate.geojson"),get("data/vegetation.geojson"),
+   get("data/base_contour.geojson"),get("data/base_road.geojson"),get("data/base_rail.geojson"),get("data/base_river.geojson"),get("data/base_water.geojson"),get("data/base_labels.geojson")]);
+  /* 流域の外側を少し暗くするマスク */
+  const holes=[];ws.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(pl=>holes.push(pl[0]))});
+  const mask={type:"Feature",geometry:{type:"Polygon",coordinates:[[[138.5,35.5],[139.8,35.5],[139.8,36.5],[138.5,36.5],[138.5,35.5]],...holes]}};
+  const add=(id,data)=>map.addSource(id,{type:"geojson",data});
+  add("sky",sky);add("veg",veg);add("sur",sur);add("ws",ws);add("mask",mask);add("ct",ct);add("rd",rd);add("rl",rl);add("rv",rv);add("wa",wa);
+  add("spots",{type:"FeatureCollection",features:[]});
+  const L=o=>map.addLayer(o);
+  L({id:"sky-fill",type:"fill",source:"sky",paint:{"fill-color":"#3445ae","fill-opacity":.92,"fill-antialias":false}});
+  L({id:"veg-fill",type:"fill",source:"veg",layout:{visibility:"none"},paint:{"fill-color":["match",["get","nat"],...Object.entries(NATC).flatMap(([k,v])=>[+k,v]),"#555"],"fill-opacity":.85}});
+  L({id:"veg-line",type:"line",source:"veg",layout:{visibility:"none"},paint:{"line-color":"#11132a","line-width":.4,"line-opacity":.6}});
+  /* 陰影起伏：色の上に影だけを重ねて、山の立体感を出す */
+  L({id:"hill",type:"hillshade",source:"dem",paint:{"hillshade-shadow-color":"rgba(4,5,20,.62)","hillshade-highlight-color":"rgba(230,228,255,.10)","hillshade-accent-color":"rgba(4,5,20,.35)","hillshade-exaggeration":.6,"hillshade-illumination-direction":315}});
+  L({id:"mask",type:"fill",source:"mask",paint:{"fill-color":"#090a1e","fill-opacity":.42}});
+  L({id:"ct",type:"line",source:"ct",paint:{"line-color":"#d8dcff","line-opacity":["case",["==",["get","idx"],1],.3,.11],"line-width":["interpolate",["linear"],["zoom"],10,["case",["==",["get","idx"],1],.6,.3],14,["case",["==",["get","idx"],1],1.2,.6]]}});
+  L({id:"wa",type:"fill",source:"wa",paint:{"fill-color":"#1d4d77","fill-opacity":.85}});
+  L({id:"rv",type:"line",source:"rv",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#7cc4e4","line-opacity":.5,"line-width":["interpolate",["linear"],["zoom"],10,.4,14,1.4]}});
+  L({id:"rd-glow",type:"line",source:"rd",filter:["!=",["get","k"],"local"],layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#f6c58e","line-opacity":.16,"line-width":["interpolate",["linear"],["zoom"],10,3,14,8],"line-blur":3}});
+  L({id:"rd",type:"line",source:"rd",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","k"],"major","#f6d3a0","pref","#d9c2e8","#a9a7c8"],"line-opacity":["match",["get","k"],"major",.75,"pref",.55,.32],"line-width":["interpolate",["linear"],["zoom"],10,["match",["get","k"],"major",1.1,"pref",.8,.35],14,["match",["get","k"],"major",2.6,"pref",1.8,1]]}});
+  L({id:"rl-base",type:"line",source:"rl",paint:{"line-color":"#e8eaff","line-opacity":.55,"line-width":["interpolate",["linear"],["zoom"],10,1.2,14,2.6]}});
+  L({id:"rl-dash",type:"line",source:"rl",paint:{"line-color":"#0f1130","line-width":["interpolate",["linear"],["zoom"],10,.6,14,1.6],"line-dasharray":[3,3]}});
+  L({id:"sur-line",type:"line",source:"sur",paint:{"line-color":"#5a63a0","line-width":.7,"line-opacity":.6}});
+  L({id:"ws-glow",type:"line",source:"ws",paint:{"line-color":"#f4e7a8","line-width":7,"line-blur":5,"line-opacity":.28}});
+  L({id:"ws-line",type:"line",source:"ws",paint:{"line-color":"#f7f0d0","line-width":1.4,"line-opacity":.85,"line-dasharray":[4,2]}});
+  L({id:"halo",type:"circle",source:"spots",paint:{"circle-color":["get","c"],"circle-radius":["interpolate",["linear"],["zoom"],9,12,14,40],"circle-blur":1,"circle-opacity":.55,"circle-pitch-alignment":"map"}});
+
+  /* 地名（地理院ベクトルタイルの注記から） */
+  const KI={peak:`<svg viewBox="0 0 10 8"><path d="M5 .5L9.5 7.5H.5z"/></svg>`,pass:`<svg viewBox="0 0 10 8"><path d="M1 1q4 6 8 0M1 7q4-6 8 0" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`,station:`<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="2"/></svg>`};
+  for(const f of lb.features){const p=f.properties,el=document.createElement("div");el.className="gl gl-"+p.kind+" hide";
+   el.innerHTML=(KI[p.kind]||"")+`<span></span>`+(p.alti?`<small>${p.alti}</small>`:"");el.querySelector("span").textContent=p.name;
+   labels.push({el,kind:p.kind,ll:f.geometry.coordinates,m:new maplibregl.Marker({element:el,anchor:"center"}).setLngLat(f.geometry.coordinates).addTo(map)})}
+  labels.sort((a,b)=>LABEL_RANK[a.kind]-LABEL_RANK[b.kind]);
+  /* 星見スポット */
+  for(const f of spots.features){const el=document.createElement("div");el.className="mk";el.dataset.pos="r";
+   el.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7L12 16.8l-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z" fill="#f4e7a8" stroke="#13162b" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="lab"><i></i><b></b></span>`;
+   el.querySelector("b").textContent=f.properties.name.replace(/（.*）/,"");
+   el.addEventListener("click",ev=>{ev.stopPropagation();select(f.properties.id)});
+   markers[f.properties.id]={id:f.properties.id,el,lab:el.querySelector(".lab"),ll:f.geometry.coordinates,v:f.properties.sky_mag,
+    m:new maplibregl.Marker({element:el,anchor:"center"}).setLngLat(f.geometry.coordinates).addTo(map)}}
+  map.on("move",schedule);map.on("resize",()=>{labels.forEach(l=>l.w=0);schedule()});
+  document.fonts&&document.fonts.ready.then(()=>{labels.forEach(l=>l.w=0);Object.values(markers).forEach(o=>o.w=0);schedule()});
+
+  const pop=new maplibregl.Popup({closeButton:false,offset:8,className:"pp"});
+  const show=(e,html)=>{map.getCanvas().style.cursor="crosshair";pop.setLngLat(e.lngLat).setHTML(html).addTo(map)};
+  map.on("mousemove","sky-fill",e=>{const p=e.features[0].properties,v=S.tab==="tonight"?eff(p.s,S.pen||0):p.s;show(e,`<small>空の暗さ${S.tab==="tonight"?"（この時刻）":""}</small><b style="color:${colorOf(v)}">${v.toFixed(2)}</b><br>${v>=20?"天の川が見える暗さ":v>=18?"星座がよく見える":"明るい星だけ見える"}`)});
+  map.on("mousemove","veg-fill",e=>{const p=e.features[0].properties;show(e,`<b>${esc(p.name)}</b><br>植生自然度 ${p.nat}：${esc(p.natname)}<br>星空観察の区分：${esc(p.star)}（${p.mag}）`)});
+  ["sky-fill","veg-fill"].forEach(l=>map.on("mouseleave",l,()=>{map.getCanvas().style.cursor="";pop.remove()}));
+  mapApi={
+   refresh(rows){map.getSource("spots").setData({type:"FeatureCollection",features:rows.map(r=>({type:"Feature",geometry:r.f.geometry,properties:{c:colorOf(r.v)}}))});
+    for(const r of rows){const o=markers[r.f.properties.id];if(!o)continue;o.v=r.v;o.el.classList.toggle("sel",o.id===S.sel);o.el.querySelector("i").style.background=colorOf(r.v)}
+    this.mode();schedule()},
+   mode(){const veg=S.tab==="sky"&&S.vmode==="veg";
+    map.setLayoutProperty("veg-fill","visibility",veg?"visible":"none");map.setLayoutProperty("veg-line","visibility",veg?"visible":"none");
+    map.setLayoutProperty("sky-fill","visibility",veg?"none":"visible");
+    map.setPaintProperty("sky-fill","fill-color",stepExpr(S.tab==="tonight"?["-",["get","s"],S.pen||0]:["get","s"]))},
+   fly(id){const f=S.spots.find(x=>x.properties.id===id);if(f)map.flyTo({center:f.geometry.coordinates,zoom:Math.max(map.getZoom(),12.6),speed:.8})}};
+  update();schedule();
+ });
+}
+
+addEventListener("claude:export",e=>{if(!S.night)return;
+ e.detail.setRows("#spots",S.spots.map(f=>({地点:f.properties.name,市町村:f.properties.municipality,"この時刻の空の暗さ":eff(f.properties.sky_mag,S.pen||0).toFixed(1),"月や薄明がないときの暗さ":f.properties.sky_mag,推定方法:f.properties.method})))});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

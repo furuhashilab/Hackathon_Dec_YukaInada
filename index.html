@@ -323,9 +323,11 @@ footer{font-size:13px;color:var(--mute);margin:22px 0 0;padding-top:14px;border-
   <div class="card" style="margin-top:14px">
    <p class="find" id="skyfind"></p>
    <div class="seg" role="group" aria-label="地図に映すもの">
-    <button id="m-sky" aria-pressed="true">星空の暗さ（推定）</button>
+    <button id="m-sky" aria-pressed="true">星空の暗さ</button>
+    <button id="m-elev" aria-pressed="false">標高補正あり</button>
     <button id="m-veg" aria-pressed="false">植生自然度</button>
    </div>
+   <p class="note" id="elevnote" hidden style="color:var(--mute)">標高補正：高い場所ほど空気が薄く、街明かりを散らすちりや水蒸気が少ないので、空は少し暗くなります。国土地理院の標高タイルを使い、標高300mより1000m高いごとに＋0.3等級と<b>仮定</b>して足しています（現地で測った値ではありません）。</p>
    <div class="stat">
     <div><small>天の川が見える暗さ（20以上）の広さ</small><b id="s-mw">—</b><small id="s-mwp"></small></div>
     <div><small>流域の空の暗さ（平均）</small><b id="s-mean">—</b><small>等級／平方秒角</small></div>
@@ -380,7 +382,8 @@ footer{font-size:13px;color:var(--mute);margin:22px 0 0;padding-top:14px;border-
    <table><thead><tr><th>植生図の区分</th><th>当てはめた星空観察の区分</th><th class="n" style="text-align:right">暗さ</th></tr></thead><tbody id="maptable"></tbody></table>
    <p style="margin-top:12px">街の灯りは周りの空にもにじむので、100mのマス目ごとに、半径約2kmまでの明るさをなだらかに広げています（ガウス分布、標準偏差500m）。</p>
    <p>「今夜の空」では、この暗さから、月の明るさ（満ち欠けと高さ）と夕方・明け方の薄明の明るさを差し引いて、その日その時刻の空の暗さを出しています。月と星の位置は天文計算で求めています。</p>
-   <p class="note">簡易的な推定です。標高、街灯の向き、遠くの都市の光は入っていません。いつか現地で測った値と比べたいところです。</p>
+   <p>「暗い空」の「標高補正あり」では、国土地理院の標高タイルからマスごとの標高を読み、標高300mより1000m高いごとに＋0.3等級を足した版を見比べられます。この係数は仮定で、流域の数字（76%など）は補正なしの推定で出しています。</p>
+   <p class="note">簡易的な推定です。標高は切り替え表示のみで、街灯の向き、遠くの都市の光は入っていません。いつか現地で測った値と比べたいところです。</p>
   </div>
 
   <h2><svg viewBox="0 0 26 26" fill="none" stroke="#f4e7a8" stroke-width="1.3"><path d="M5 4h11l5 5v13H5z"/><path d="M16 4v5h5"/></svg>このサイトのファイル</h2>
@@ -581,7 +584,7 @@ function update(){
 }
 function updateTag(){
  const n=S.night;if(!n)return;
- if(S.tab==="sky"){$("maptag").innerHTML=S.vmode==="veg"?`<b>植生自然度</b>（環境省 環境ジオポータル 現存植生図2024）`:`<b>星空の暗さ</b>（現存植生図2024から推定）`;}
+ if(S.tab==="sky"){$("maptag").innerHTML=S.vmode==="veg"?`<b>植生自然度</b>（環境省 環境ジオポータル 現存植生図2024）`:S.vmode==="elev"?`<b>星空の暗さ・標高補正あり</b>（現存植生図2024＋地理院標高タイル）`:`<b>星空の暗さ</b>（現存植生図2024から推定）`;}
  else if(S.tab==="cal"&&calYM){$("maptag").innerHTML=`<b>${calYM[0]}年${calYM[1]}月</b>の星見カレンダー`;}
  else $("maptag").innerHTML=`${n.y}年${n.m}月${n.d}日 <b>${hm(+$("time").value)}</b>　${esc(phaseName(n.age))}`;
 }
@@ -645,6 +648,7 @@ $("maptable").innerHTML=VEGMAP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td c
 const NATC={1:"#f6c58e",2:"#e7c97a",3:"#cdbf72",4:"#a9c98a",5:"#8fc49a",6:"#5f9f8c",7:"#4f8fa0",8:"#3f7fa8",9:"#3367b0",10:"#5b7fd0",98:"#8a86a6",99:"#6fa8d8"};
 S.vmode="sky";
 function renderSky(sm){
+ S.sm=sm;if(S.vmode==="elev"&&sm.elev)sm={...sm,milkyway_ha:sm.elev.milkyway_ha,mean_mag:sm.elev.mean_mag};
  const p=Math.round(sm.milkyway_ha/sm.watershed_ha*100);
  $("skyfind").innerHTML=`横瀬川流域の <em>${p}%</em>（${fmt(sm.milkyway_ha)} ha）は、天の川が見える暗さの空。森が深いほど、星は近くなる。`;
  $("s-mw").textContent=fmt(sm.milkyway_ha)+" ha";$("s-mwp").textContent=`流域 ${fmt(sm.watershed_ha)} ha の ${p}%`;$("s-mean").textContent=sm.mean_mag.toFixed(2);
@@ -652,7 +656,10 @@ function renderSky(sm){
  $("nbars").innerHTML=ns.map(n=>`<div class="nb"><span>${esc(n.name)}</span><span class="t"><i style="width:${Math.max(4,(n.mean_mag-19)/1.6*100)}%;background:${colorOf(n.mean_mag)}"></i></span><b>${n.mean_mag.toFixed(2)}</b></div>`).join("");
  const B=[["20.5以上","#3445ae"],["20〜20.5","#6f80e6"],["19.5〜20","#c9a2e6"],["19.5未満","#efa9bf"]],T=sm.watershed_ha;
  $("sstack").innerHTML=`<div class="lbl" style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>流域の空の暗さの内訳</span><span>${fmt(T)} ha</span></div><div class="bar" style="display:flex;height:26px;border-radius:9px;overflow:hidden">${B.map(([k,c])=>`<i style="display:block;width:${sm.bands_ha[k]/T*100}%;background:${c}"></i>`).join("")}</div><div class="key">${B.map(([k,c])=>`<span style="--c:${c}">${k}（${fmt(sm.bands_ha[k])} ha）</span>`).join("")}</div>`}
-const setV=m=>{S.vmode=m;$("m-sky").setAttribute("aria-pressed",m==="sky");$("m-veg").setAttribute("aria-pressed",m==="veg");if(mapApi)mapApi.mode();updateLegend()};
+const setV=m=>{S.vmode=m;["sky","elev","veg"].forEach(k=>$("m-"+k).setAttribute("aria-pressed",m===k));$("elevnote").hidden=m!=="elev";if(S.sm)renderStats(m);if(mapApi)mapApi.mode();updateLegend();updateTag()};
+function renderStats(m){const sm=S.sm,e=m==="elev"&&sm.elev,mw=e?sm.elev.milkyway_ha:sm.milkyway_ha,mean=e?sm.elev.mean_mag:sm.mean_mag,p=Math.round(mw/sm.watershed_ha*100);
+ $("s-mw").textContent=fmt(mw)+" ha";$("s-mwp").textContent=`流域 ${fmt(sm.watershed_ha)} ha の ${p}%`+(e?`（補正なし ${Math.round(sm.milkyway_ha/sm.watershed_ha*100)}%）`:"");$("s-mean").textContent=mean.toFixed(2)+(e?"":"")}
+$("m-elev").addEventListener("click",()=>setV("elev"));
 $("m-sky").addEventListener("click",()=>setV("sky"));updateLegend();$("m-veg").addEventListener("click",()=>setV("veg"));
 function updateLegend(){
  if(S.tab==="sky"&&S.vmode==="veg"){const L=[[1,"市街地等"],[2,"農耕地"],[4,"草原"],[6,"植林地"],[7,"二次林"],[9,"自然林"]];
@@ -764,7 +771,7 @@ if(window.maplibregl){
 
   const pop=new maplibregl.Popup({closeButton:false,offset:8,className:"pp"});
   const show=(e,html)=>{map.getCanvas().style.cursor="crosshair";pop.setLngLat(e.lngLat).setHTML(html).addTo(map)};
-  map.on("mousemove","sky-fill",e=>{const p=e.features[0].properties,v=S.tab==="tonight"?eff(p.s,S.pen||0):p.s;show(e,`<small>空の暗さ${S.tab==="tonight"?"（この時刻）":""}</small><b style="color:${colorOf(v)}">${v.toFixed(2)}</b><br>${v>=20?"天の川が見える暗さ":v>=18?"星座がよく見える":"明るい星だけ見える"}`)});
+  map.on("mousemove","sky-fill",e=>{const p=e.features[0].properties,el=S.tab==="sky"&&S.vmode==="elev",v=S.tab==="tonight"?eff(p.s,S.pen||0):el?p.se:p.s;show(e,`<small>空の暗さ${S.tab==="tonight"?"（この時刻）":el?"（標高補正あり）":""}</small><b style="color:${colorOf(v)}">${v.toFixed(2)}</b><br>${v>=20?"天の川が見える暗さ":v>=18?"星座がよく見える":"明るい星だけ見える"}${el?`<br><small>標高 約${p.e}m・補正なし ${p.s.toFixed(2)}</small>`:""}`)});
   map.on("mousemove","veg-fill",e=>{const p=e.features[0].properties;show(e,`<b>${esc(p.name)}</b><br>植生自然度 ${p.nat}：${esc(p.natname)}<br>星空観察の区分：${esc(p.star)}（${p.mag}）`)});
   ["sky-fill","veg-fill"].forEach(l=>map.on("mouseleave",l,()=>{map.getCanvas().style.cursor="";pop.remove()}));
   mapApi={
@@ -774,7 +781,7 @@ if(window.maplibregl){
    mode(){const veg=S.tab==="sky"&&S.vmode==="veg";
     map.setLayoutProperty("veg-fill","visibility",veg?"visible":"none");map.setLayoutProperty("veg-line","visibility",veg?"visible":"none");
     map.setLayoutProperty("sky-fill","visibility",veg?"none":"visible");
-    map.setPaintProperty("sky-fill","fill-color",stepExpr(S.tab==="tonight"?["-",["get","s"],S.pen||0]:["get","s"]))},
+    map.setPaintProperty("sky-fill","fill-color",stepExpr(S.tab==="tonight"?["-",["get","s"],S.pen||0]:S.vmode==="elev"?["get","se"]:["get","s"]))},
    fly(id){const f=S.spots.find(x=>x.properties.id===id);if(f)map.flyTo({center:f.geometry.coordinates,zoom:Math.max(map.getZoom(),12.6),speed:.8})}};
   update();schedule();
  });

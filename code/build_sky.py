@@ -5,12 +5,13 @@
   moe_hoshizora_R7winter_region_means.csv 環境省 星空観察 令和7年度冬 地域区分別の平均の暗さ
   YOKOZEriverWatershed.geojson           横瀬川流域（YOKOZE Atlas 2026）
   star_spots_list.csv                    星見スポットの一覧
+  gsi/dem_png/13/                        国土地理院 標高タイル（標高補正の切り替え用）
 出力 (data/)
   vegetation.geojson   植生自然度と星空の区分つきの植生ポリゴン（地図用に形を簡略化）
   sky_estimate.geojson / .fgb  100mマスごとの星空の暗さ推定
   star_spots.geojson / .fgb    星見スポット（推定の暗さつき）
   sky_summary.json     面積の集計
-使い方: pip install numpy shapely pyogrio && python3 code/build_sky.py
+使い方: pip install numpy shapely pyogrio pillow && python3 code/build_sky.py
 """
 import csv, json, math, pathlib
 import numpy as np, shapely, pyogrio.raw
@@ -61,6 +62,36 @@ def blur(a):
 sky = -2.5 * np.log10(blur(L) / np.maximum(blur(M), 1e-9))
 sky[np.isnan(base)] = np.nan
 
+# 標高補正（切り替え表示用の仮定。メインの推定と集計には使わない）
+# 高い場所ほど空気が薄く、街明かりを散らすちりや水蒸気が少ないため空が暗くなる効果を、
+# 基準標高 ELEV_REF より 1000m 高いごとに +ELEV_K 等級として足す。
+ELEV_REF, ELEV_K = 300, 0.3
+from PIL import Image
+def gsi_tile(x, y):
+    a = np.asarray(Image.open(RAW / "gsi" / "dem_png" / "13" / str(x) / f"{y}.png").convert("RGB")).astype(np.int64)
+    v = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+    h = np.where(v < 2 ** 23, v * 0.01, (v - 2 ** 24) * 0.01).astype(float)
+    h[v == 2 ** 23] = np.nan
+    return h
+_tiles = {}
+def elev_at(lon, lat):
+    n = 2 ** 13
+    fx = (lon + 180) / 360 * n * 256
+    fy = (1 - np.log(np.tan(np.radians(lat)) + 1 / np.cos(np.radians(lat))) / np.pi) / 2 * n * 256
+    out = np.full(np.shape(lon), np.nan)
+    tx, ty = (fx // 256).astype(int), (fy // 256).astype(int)
+    for key in set(zip(tx.ravel().tolist(), ty.ravel().tolist())):
+        if key not in _tiles:
+            try: _tiles[key] = gsi_tile(*key)
+            except FileNotFoundError: _tiles[key] = None
+        t = _tiles[key]
+        if t is None: continue
+        m = (tx == key[0]) & (ty == key[1])
+        out[m] = t[(fy[m] % 256).astype(int), (fx[m] % 256).astype(int)]
+    return out
+elev = elev_at(gx, gy)
+sky_e = sky + ELEV_K * np.clip(np.nan_to_num(elev, nan=ELEV_REF) - ELEV_REF, 0, None) / 1000
+
 # 流域から1.5kmの範囲のマスを書き出す
 ws = shape(json.load(open(RAW / "YOKOZEriverWatershed.geojson"))["features"][0]["geometry"])
 near = ws.buffer(1500 / 111000)
@@ -70,10 +101,10 @@ for j, i in zip(*np.where(innear & ~np.isnan(sky))):
     x, y = gx[j, i], gy[j, i]
     ring = [[round(x - dx / 2, 5), round(y - dy / 2, 5)], [round(x + dx / 2, 5), round(y - dy / 2, 5)], [round(x + dx / 2, 5), round(y + dy / 2, 5)], [round(x - dx / 2, 5), round(y + dy / 2, 5)]]
     ring.append(ring[0])
-    feats.append({"type": "Feature", "properties": {"s": round(float(sky[j, i]), 2), "nat": int(nat[j, i]), "ws": int(inws[j, i])}, "geometry": {"type": "Polygon", "coordinates": [ring]}})
+    feats.append({"type": "Feature", "properties": {"s": round(float(sky[j, i]), 2), "se": round(float(sky_e[j, i]), 2), "e": int(round(float(np.nan_to_num(elev[j, i])))), "nat": int(nat[j, i]), "ws": int(inws[j, i])}, "geometry": {"type": "Polygon", "coordinates": [ring]}})
 json.dump({"type": "FeatureCollection", "name": "sky_estimate", "features": feats}, open(OUT / "sky_estimate.geojson", "w"), separators=(",", ":"))
 pyogrio.raw.write(str(OUT / "sky_estimate.fgb"), shapely.to_wkb([shapely.Polygon(f["geometry"]["coordinates"][0]) for f in feats]),
-                  [np.array([f["properties"][k] for f in feats], dtype=float) for k in ("s", "nat", "ws")], ["s", "nat", "ws"],
+                  [np.array([f["properties"][k] for f in feats], dtype=float) for k in ("s", "se", "e", "nat", "ws")], ["s", "se", "e", "nat", "ws"],
                   driver="FlatGeobuf", crs="EPSG:4326", geometry_type="Polygon")
 
 # 植生ポリゴン（地図用）：流域＋1.5kmで切り、形を簡略化
@@ -103,6 +134,10 @@ summary = {
     "bands_ha": {k: round(float(v * cell_ha)) for k, v in {"20.5以上": (s_ws >= 20.5).sum(), "20〜20.5": ((s_ws >= 20) & (s_ws < 20.5)).sum(), "19.5〜20": ((s_ws >= 19.5) & (s_ws < 20)).sum(), "19.5未満": (s_ws < 19.5).sum()}.items()},
     "naturalness": [{"nat": n, "name": NAT.get(n, str(n)), "ha": round(float((n_ws == n).sum() * cell_ha)), "mean_mag": round(float(s_ws[n_ws == n].mean()), 2)} for n in sorted(set(n_ws.tolist())) if (n_ws == n).sum()],
     "moe_means": moe,
+    "elev": {"ref_m": ELEV_REF, "k_per_1000m": ELEV_K,
+             "milkyway_ha": round(float((sky_e[inws & ~np.isnan(sky)] >= 20).sum() * cell_ha)),
+             "mean_mag": round(float(sky_e[inws & ~np.isnan(sky)].mean()), 2),
+             "mean_elev_m": round(float(np.nanmean(elev[inws & ~np.isnan(sky)])))},
 }
 json.dump(summary, open(OUT / "sky_summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -114,13 +149,15 @@ sp = []
 for r in csv.DictReader(open(RAW / "star_spots_list.csv", encoding="utf-8")):
     x, y = float(r["lon"]), float(r["lat"]); s, n = sample(x, y)
     p = {k: r[k] for k in ("id", "name", "env_type", "municipality", "note")}
+    e = float(elev_at(np.array([x]), np.array([y]))[0])
+    p.update(elev_m=int(round(e)), sky_mag_elev=round(s + ELEV_K * max(e - ELEV_REF, 0) / 1000, 2))
     p.update(sky_mag=s, nat=n, natname=NAT.get(n, ""), method="環境省 現存植生図2024 × 星空観察の地域区分別平均値による推定", data_status="estimated")
     sp.append({"type": "Feature", "properties": p, "geometry": {"type": "Point", "coordinates": [x, y]}})
 json.dump({"type": "FeatureCollection", "name": "star_spots", "features": sp}, open(OUT / "star_spots.geojson", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-fields = ["id", "name", "env_type", "municipality", "note", "sky_mag", "natname"]
+fields = ["id", "name", "env_type", "municipality", "note", "sky_mag", "sky_mag_elev", "elev_m", "natname"]
 pyogrio.raw.write(str(OUT / "star_spots.fgb"), shapely.to_wkb([shapely.Point(f["geometry"]["coordinates"]) for f in sp]),
-                  [np.array([f["properties"][k] for f in sp], dtype=float if k == "sky_mag" else object) for k in fields], fields,
+                  [np.array([f["properties"][k] for f in sp], dtype=float if k in ("sky_mag", "sky_mag_elev", "elev_m") else object) for k in fields], fields,
                   driver="FlatGeobuf", crs="EPSG:4326", geometry_type="Point")
-print(json.dumps({k: summary[k] for k in ("watershed_ha", "milkyway_ha", "dark205_ha", "mean_mag", "bands_ha")}, ensure_ascii=False))
+print(json.dumps({k: summary[k] for k in ("watershed_ha", "milkyway_ha", "dark205_ha", "mean_mag", "bands_ha", "elev")}, ensure_ascii=False))
 print([(f["properties"]["name"], f["properties"]["sky_mag"], f["properties"]["natname"]) for f in sp])
 print(len(feats), "cells", len(vf), "veg polygons")

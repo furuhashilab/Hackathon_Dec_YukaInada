@@ -210,6 +210,11 @@ footer{font-size:13px;color:var(--mute);margin:22px 0 0;padding-top:14px;border-
 .goodnight{font:500 14px/1.8 "Shippori Mincho",serif;color:#d7d0ea;text-align:center;letter-spacing:.12em;margin:10px 0 0}
 .card{border:1px solid rgba(255,255,255,.04);box-shadow:0 8px 28px rgba(5,6,20,.25)}
 @media(max-width:900px){.maplegend .sym{display:none}}
+@media(max-width:900px){
+ .hero .maplegend{top:12px;bottom:auto;left:14px;right:14px;max-width:none;background:rgba(17,19,42,.62);padding:8px 12px;border:1px solid rgba(255,255,255,.08)}
+ .hero .maplegend .ramp,.hero .maplegend .rl{width:100%}
+ .hero .ttl{bottom:16px}
+}
 </style>
 </head>
 <body>
@@ -657,6 +662,11 @@ const spotsP=get("data/star_spots.geojson").then(g=>{S.spots=g.features;update()
 get("data/sky_summary.json").then(renderSky);
 {const h=location.hash.slice(1);if(tabs.includes(h))setTab(h)}
 
+
+/* スマホでは凡例を地図の外（下の星空のイラストの上）に出して、地図を広く見せる */
+{const lg=document.querySelector(".maplegend"),mq=matchMedia("(max-width:900px)");
+ const placeLegend=()=>{const t=mq.matches?document.querySelector(".hero"):$("map");if(lg.parentNode!==t)t.appendChild(lg)};
+ placeLegend();mq.addEventListener("change",placeLegend)}
 /* ---------- 地図 ---------- */
 /* 背景はすべてリポジトリ内のデータ（地理院タイルの標高・ベクトルタイルを加工したもの）で描く */
 const LABEL_RANK={town:1,peak:2,pass:3,station:4,lake:5,river:6,park:7,facility:7,place:8};

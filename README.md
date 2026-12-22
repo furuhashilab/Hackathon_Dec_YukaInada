@@ -45,7 +45,8 @@ code/build_basemap.py               raw/gsi → 背景地図データ・標高�
 ## 出典
 - 環境省 環境ジオポータル「現存植生図2024_関東ブロック」（自然環境保全基礎調査、生物多様性センター）https://geoportal.env.go.jp/datasets/490a48eaae6d464f8feacc50ad5bf6e5_0 　生物多様性センターウェブサイト利用規約（CC BY 4.0 互換）
 - 環境省「星空観察（デジタルカメラによる夜空の明るさ調査）」令和7年度冬 結果 https://www.env.go.jp/press/press_03725.html （CC BY）
-- 国土数値情報 流域界・非集水域データ（YOKOZE Atlas 2026 https://github.com/furuhashilab/YOKOZEatlas2026 収録版）
+- 国土交通省国土数値情報ダウンロードサイト「流域界・非集水域データ（昭和52年）」https://nlftp.mlit.go.jp/ksj/gmlold/datalist/gmlold_KsjTmplt-W12.html を加工して作成（YOKOZE Atlas 2026 https://github.com/furuhashilab/YOKOZEatlas2026 収録版）。使用許諾条件の記載がないデータのため、国土数値情報の旧約款に従う
+- 星見スポットの位置：国土地理院 地理院地図Vectorの注記位置・標高タイル・住所検索API（スポットごとの出典は code/raw/star_spots_list.csv の loc_source）
 - 国土地理院 地理院タイル「標高タイル」https://maps.gsi.go.jp/development/ichiran.html と 地理院地図Vector（ベクトルタイル 実験提供）https://github.com/gsi-cyberjapan/gsimaps-vector-experiment を加工して作成（国土地理院コンテンツ利用規約、CC BY 4.0 互換）
 
 ## ライセンス

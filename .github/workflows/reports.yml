@@ -1,0 +1,32 @@
+name: 星空記録を地図データにまとめる
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: reports
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[星空記録]') || contains(github.event.issue.labels.*.name, '星空記録') || github.event.label.name == '星空記録' || github.event.label.name == '除外'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 星空記録のラベルを付ける
+        if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[星空記録]') && !contains(github.event.issue.labels.*.name, '星空記録')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue edit ${{ github.event.issue.number }} --repo ${{ github.repository }} --add-label "星空記録"
+      - name: Issue から data/reports.geojson を作る
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 code/build_reports.py
+      - name: 変わっていたらコミット
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/reports.geojson
+          git diff --cached --quiet || (git commit -m "星空記録を更新" && git pull --rebase && git push)

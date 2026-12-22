@@ -1,0 +1,116 @@
+name: 星空の記録
+description: 横瀬で見えた星を記録して、星空マップの推定を確かめよう
+title: "[星空記録] "
+labels: ["星空記録"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        横瀬で夜空を見たら、見えた星を記録してください。記録は「みんなの星空記録」ページの地図にのり、推定した空の暗さと比べられます。
+        月のない晴れた夜、街灯から少し離れて、目が暗さに慣れるまで10分ほど待ってから見るのがおすすめです。
+  - type: input
+    id: obs_time
+    attributes:
+      label: 見た日時
+      description: 例 2027-01-07 21:00
+      placeholder: "2027-01-07 21:00"
+    validations:
+      required: true
+  - type: dropdown
+    id: spot
+    attributes:
+      label: 見た場所
+      options:
+        - その他の場所（下に緯度経度を書く）
+        - 武甲山 山頂付近
+        - 丸山（県民の森）
+        - 正丸峠
+        - 美の山公園
+        - 芦ヶ久保（道の駅果樹公園あしがくぼ）
+        - 秩父ミューズパーク
+        - 横瀬駅
+        - 西武秩父駅周辺
+        - 堂平山（星と緑の創造センター）
+        - 定峰峠
+        - 白石峠
+        - 刈場坂峠
+        - 秩父高原牧場
+        - 武川岳
+        - 二子山
+        - 羊山公園
+        - 浦山ダム
+        - 芦ヶ久保駅
+        - 古橋研究室ANNEX
+    validations:
+      required: true
+  - type: input
+    id: latlon
+    attributes:
+      label: 緯度,経度（「その他の場所」のとき）
+      description: 例 35.9847,139.0981　地図アプリで場所を長押しすると出ます
+      placeholder: "35.9847,139.0981"
+  - type: dropdown
+    id: faintest
+    attributes:
+      label: 星の見え方
+      description: いちばん近いものを選んでください
+      options:
+        - 明るい星が数個だけ
+        - オリオン座の形がわかる
+        - オリオン座の三つ星のまわりの小さな星も見える
+        - すばるが6つ以上の星に分かれて見える
+        - 天の川がはっきり見える
+    validations:
+      required: true
+  - type: checkboxes
+    id: seen
+    attributes:
+      label: 見えたもの
+      options:
+        - label: オリオン座
+        - label: すばる
+        - label: 冬の天の川
+        - label: 夏の天の川
+        - label: カシオペヤ座
+        - label: 北斗七星
+        - label: オリオン大星雲
+        - label: アンドロメダ銀河
+  - type: dropdown
+    id: moon
+    attributes:
+      label: 月
+      options:
+        - 月は出ていなかった
+        - 細い月が出ていた
+        - 半月くらいが出ていた
+        - 満月に近い月が出ていた
+    validations:
+      required: true
+  - type: dropdown
+    id: cloud
+    attributes:
+      label: 雲
+      options:
+        - 快晴
+        - 少し雲があった
+        - 半分くらい雲だった
+    validations:
+      required: true
+  - type: input
+    id: measured
+    attributes:
+      label: 測った暗さ（あれば）
+      description: カメラ（環境省の星空観察の方法）やSQMで測った値。単位は等級/平方秒角
+      placeholder: "20.4"
+  - type: textarea
+    id: memo
+    attributes:
+      label: メモ
+      description: 気づいたこと、街灯の様子など
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: 公開について
+      options:
+        - label: この記録を CC BY 4.0 で公開し、星空マップで使うことに同意します（名前の代わりに GitHub のアカウント名が表示されます）
+          required: true

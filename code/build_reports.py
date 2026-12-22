@@ -78,7 +78,7 @@ for it in api("issues?state=all"):
     obs = measured if measured is not None else (nelm_to_sqm(nelm) if nelm else None)
     good = moon.startswith("月は出ていなかった") and not cloud.startswith("半分")
     feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(lon, 5), round(lat, 5)]}, "properties": {
-        "id": it["number"], "url": it["html_url"], "user": it["user"]["login"], "time": s.get("見た日時", ""),
+        "id": it["number"], "url": it["html_url"], "user": "サイトから" if "受付番号" in s else it["user"]["login"], "time": s.get("見た日時", ""),
         "spot": spot, "face": face, "nelm": nelm, "measured": measured, "obs": obs,
         "kind": "測定" if measured is not None else "目で見た記録",
         "seen": seen, "moon": moon, "cloud": cloud, "memo": s.get("メモ", "")[:300].replace("_No response_", ""),

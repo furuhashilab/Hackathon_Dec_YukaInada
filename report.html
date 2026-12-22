@@ -83,8 +83,12 @@ ol.how{padding-left:1.3em;margin:6px 0}ol.how li{margin:4px 0}
   <input id="memo" placeholder="気づいたこと、街灯の様子など">
   <label class="agree"><input type="checkbox" id="agree"> この記録を CC BY 4.0 で公開し、星空マップで使うことに同意します</label>
   <p class="est" id="preview"></p>
+  <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+  <button class="btn big" id="send" type="button" aria-disabled="true" hidden>送る</button>
+  <p class="est" id="sent" role="status"></p>
   <a class="btn big" id="go" href="#" target="_blank" rel="noopener" aria-disabled="true">GitHub に送る</a>
-  <p class="note">押すと、入力した内容が入った GitHub の画面がひらくので、「Create」を押せば送信完了です。送るには GitHub アカウント（無料）が必要です。記録は CC BY 4.0 で公開され、数分で地図にのります。</p>
+  <p class="note" id="gonote">押すと、入力した内容が入った GitHub の画面がひらくので、「Create」を押せば送信完了です。送るには GitHub アカウント（無料）が必要です。</p>
+  <p class="note">名前は表示されません（GitHub で送ったときはアカウント名が出ます）。「いまいる場所」は約500mのマスに丸めて保存します。メモは公開されるので、名前や住所は書かないでください。記録は CC BY 4.0 で公開され、地図にのります。</p>
  </div>
 
  <h2>集まった記録</h2>
@@ -111,6 +115,8 @@ ol.how{padding-left:1.3em;margin:6px 0}ol.how li{margin:4px 0}
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const REPO="furuhashilab/Hackathon_Dec_YukaInada";
+/* GitHub アカウントなしで送るときの受付（Google Apps Script のウェブアプリの URL。code/gas/hoshizora_receiver.gs）。空なら GitHub だけ */
+const RECEIVER="";
 const RAMP=[[0,"#f6c58e"],[18,"#efa9bf"],[19,"#c9a2e6"],[19.8,"#9aa4f2"],[20,"#6f80e6"],[20.25,"#4d5fcf"],[20.5,"#3445ae"]];
 const colorOf=m=>{let c=RAMP[0][1];for(const r of RAMP)if(m>=r[0])c=r[1];return c};
 const stepExpr=v=>["step",v,RAMP[0][1],...RAMP.slice(1).flatMap(r=>[r[0],r[1]])];
@@ -139,12 +145,12 @@ function link(){
   .map(([k,x])=>`### ${k}\n\n${x}`).join("\n\n")+"\n\n---\n_横瀬の星空マップ「みんなの星空記録」から送信_";
  const p=new URLSearchParams({title:`[星空記録] ${w.slice(0,10)} ${sp===OTHER?(latlon?"いまいる場所":"その他の場所"):sp}`,body});
  $("go").href=`https://github.com/${REPO}/issues/new?${p}`;
- const ok=$("agree").checked&&(sp!==OTHER||latlon);$("go").setAttribute("aria-disabled",!ok);
+ const ok=$("agree").checked&&(sp!==OTHER||latlon);$("go").setAttribute("aria-disabled",!ok);$("send").setAttribute("aria-disabled",!ok);
  const m=parseFloat($("measured").value);$("preview").textContent=`この記録から出す空の暗さ：約 ${(m>15&&m<23?m:toSqm(NELM[$("face").value])).toFixed(1)}（等級／平方秒角）`+(sp===OTHER&&!latlon?"　※「いまいる場所を使う」を押してください":"")}
 document.querySelector("aside .card").addEventListener("input",link);document.querySelector("aside .card").addEventListener("change",()=>{if($("spot").value!==OTHER){latlon="";$("geomsg").textContent=""}link()});
 $("geo").addEventListener("click",()=>{if(!navigator.geolocation){$("geomsg").textContent="この端末では使えません";return}
  $("geomsg").textContent="場所を調べています…";
- navigator.geolocation.getCurrentPosition(p=>{latlon=`${p.coords.latitude.toFixed(4)},${p.coords.longitude.toFixed(4)}`;$("spot").value=OTHER;$("geomsg").textContent=latlon;link();
+ navigator.geolocation.getCurrentPosition(p=>{const r5=v=>(Math.round(v/0.005)*0.005).toFixed(3);latlon=`${r5(p.coords.latitude)},${r5(p.coords.longitude)}`;$("spot").value=OTHER;$("geomsg").textContent=latlon;link();
   if(map)map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:13})},()=>{$("geomsg").textContent="場所を取得できませんでした"},{enableHighAccuracy:true,timeout:10000})});
 
 /* ---- 記録の一覧 ---- */
@@ -188,7 +194,18 @@ async function init(){
    map.flyTo({center:f.geometry.coordinates,zoom:13.5});pp.setLngLat(f.geometry.coordinates).setHTML(popupHtml(f.properties)).addTo(map)});
  }
 }
-get("data/star_spots.geojson").then(g=>{$("spot").innerHTML=g.features.map(f=>`<option>${esc(f.properties.name)}</option>`).join("")+`<option>${OTHER}</option>`;link()});
+/* アカウントなしで送る */
+let SPOTS={};
+if(RECEIVER){$("send").hidden=false;$("go").classList.add("sub");$("go").textContent="GitHub アカウントで送る";$("gonote").textContent="GitHub アカウントがある人は、こちらから Issue として送ることもできます。"}
+$("send").addEventListener("click",async()=>{
+ const sp=$("spot").value,[la,lo]=sp===OTHER?latlon.split(",").map(Number):[SPOTS[sp][1],SPOTS[sp][0]];
+ const body=new URLSearchParams({time:$("when").value.replace("T"," "),spot:sp,lat:la,lon:lo,face:$("face").value,
+  seen:[...document.querySelectorAll("#seen input:checked")].map(c=>c.value).join(","),moon:$("moon").value,cloud:$("cloud").value,
+  measured:$("measured").value,memo:$("memo").value,website:$("website").value});
+ $("send").setAttribute("aria-disabled",true);$("sent").textContent="送っています…";
+ try{await fetch(RECEIVER,{method:"POST",mode:"no-cors",body});$("sent").textContent="送りました。ありがとうございます！ 30分ほどで地図にのります。"}
+ catch(e){$("sent").textContent="送れませんでした。電波のよいところでもう一度お試しください。";$("send").setAttribute("aria-disabled",false)}});
+get("data/star_spots.geojson").then(g=>{g.features.forEach(f=>SPOTS[f.properties.name]=f.geometry.coordinates);$("spot").innerHTML=g.features.map(f=>`<option>${esc(f.properties.name)}</option>`).join("")+`<option>${OTHER}</option>`;link()});
 init();
 </script>
 </body>

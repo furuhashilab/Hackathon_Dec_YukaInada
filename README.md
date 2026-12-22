@@ -16,7 +16,7 @@
 - 公開ページ: https://furuhashilab.github.io/Hackathon_Dec_YukaInada/
 
 ## みんなの星空記録（参加型・試作）
-- [report.html](https://furuhashilab.github.io/Hackathon_Dec_YukaInada/report.html)：横瀬で見えた星を記録するページ。入力すると内容入りの GitHub Issue（タイトル「[星空記録] …」）がひらき、送ると GitHub Actions（.github/workflows/reports.yml → code/build_reports.py）が data/reports.geojson にまとめ、地図に表示します
+- サイトの「みんなの記録」タブ（https://furuhashilab.github.io/Hackathon_Dec_YukaInada/#rec）：横瀬で見えた星を記録できます。地図の点の色を「記録の暗さ」と「推定とのずれ」（目で見た記録は±1、測った値は±0.3までを「ほぼ同じ」）で切り替えられます。表示確認用の見本（data/reports_sample.geojson、本物ではない）もあります。入力すると内容入りの GitHub Issue（タイトル「[星空記録] …」）がひらき、送ると GitHub Actions（.github/workflows/reports.yml → code/build_reports.py）が data/reports.geojson にまとめ、地図に表示します
 - GitHub アカウントがない人は、ページの「送る」から送れます。受付は Google Apps Script（code/gas/hoshizora_receiver.gs）で、名前は受け取らず、位置は約500mに丸めて Google スプレッドシートに保存。GitHub Actions が30分ごとにそのシート（公開CSV、URL は .github/hoshizora_sheet_csv.txt）を読み、code/import_sheet.py で Issue にします
 - GitHub から直接送るときは Issue テンプレート「星空の記録」も使えます。おかしな記録はラベル「除外」で地図から外れます
 - 星の見え方を限界等級の目安に置きかえ、Schaefer の近似式（暗さ = 21.58 − 5·log10(10^(1.586 − 限界等級/5) − 1)）で空の暗さに換算し、推定とのずれを出します。目で見た記録は±1等級くらい不確かなので、平均で見ます

@@ -1,0 +1,239 @@
+{
+ "type": "FeatureCollection",
+ "name": "reports_sample",
+ "license": "CC BY 4.0（記録した人それぞれ）",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.16068,
+     35.94191
+    ]
+   },
+   "properties": {
+    "id": -1,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "正丸峠",
+    "face": "天の川がはっきり見える",
+    "nelm": 6.3,
+    "measured": null,
+    "obs": 21.34,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座",
+     "すばる",
+     "冬の天の川"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 20.54,
+    "diff": 0.8,
+    "good": true,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.09812,
+     35.98474
+    ]
+   },
+   "properties": {
+    "id": -2,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "横瀬駅",
+    "face": "オリオン座の形がわかる",
+    "nelm": 3.5,
+    "measured": null,
+    "obs": 17.45,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 18.99,
+    "diff": -1.54,
+    "good": true,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.10748,
+     35.98184
+    ]
+   },
+   "properties": {
+    "id": -3,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "古橋研究室ANNEX",
+    "face": "オリオン座の三つ星のまわりの小さな星も見える",
+    "nelm": 4.5,
+    "measured": null,
+    "obs": 18.65,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座",
+     "すばる"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 18.82,
+    "diff": -0.17,
+    "good": true,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.13607,
+     35.97639
+    ]
+   },
+   "properties": {
+    "id": -4,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "芦ヶ久保駅",
+    "face": "すばるが6つ以上の星に分かれて見える",
+    "nelm": 5.5,
+    "measured": null,
+    "obs": 20.01,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座",
+     "すばる",
+     "カシオペヤ座"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 20.06,
+    "diff": -0.05,
+    "good": true,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.15971,
+     35.98858
+    ]
+   },
+   "properties": {
+    "id": -5,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "丸山（県民の森）",
+    "face": "すばるが6つ以上の星に分かれて見える",
+    "nelm": 5.5,
+    "measured": 20.62,
+    "obs": 20.62,
+    "kind": "測定",
+    "seen": [
+     "オリオン座",
+     "すばる",
+     "冬の天の川"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 20.5,
+    "diff": 0.12,
+    "good": true,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.085,
+     35.995
+    ]
+   },
+   "properties": {
+    "id": -6,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "その他の場所（下に緯度経度を書く）",
+    "face": "明るい星が数個だけ",
+    "nelm": 2.5,
+    "measured": null,
+    "obs": 16.34,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座"
+    ],
+    "moon": "半月くらいが出ていた",
+    "cloud": "快晴",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 18.46,
+    "diff": -2.12,
+    "good": false,
+    "sample": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.13813,
+     35.96172
+    ]
+   },
+   "properties": {
+    "id": -7,
+    "url": "",
+    "user": "見本",
+    "time": "2027-01-07 21:00",
+    "spot": "二子山",
+    "face": "オリオン座の形がわかる",
+    "nelm": 3.5,
+    "measured": null,
+    "obs": 17.45,
+    "kind": "目で見た記録",
+    "seen": [
+     "オリオン座"
+    ],
+    "moon": "月は出ていなかった",
+    "cloud": "少し雲があった",
+    "memo": "見本の記録です（本物の記録ではありません）",
+    "est": 20.58,
+    "diff": -3.13,
+    "good": true,
+    "sample": true
+   }
+  }
+ ],
+ "note": "見本：本物の記録ではありません。表示の確認用"
+}
